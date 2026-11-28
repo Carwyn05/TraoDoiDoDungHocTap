@@ -1,6 +1,6 @@
 <?php
 
-define('DB_HOST', 'localhost:33-7');
+define('DB_HOST', 'localhost');
 define('DB_NAME', 'TestDB');
 define('DB_USER', 'root');
 define('DB_PASS', '');
