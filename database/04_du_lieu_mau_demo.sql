@@ -1,8 +1,4 @@
--- =====================================================================
---  TÙY CHỌN: dữ liệu mẫu để demo/thuyết trình và thử các màn hình thống kê, báo cáo, nhật ký.
---  Chạy SAU 02_du_lieu_khoi_tao.sql, CHỈ CHẠY 1 LẦN. Không dùng cho dữ liệu thật.
---  Tài khoản Google mẫu không có mật khẩu (đăng nhập bằng Google); một tài khoản đang bị khóa.
--- =====================================================================
+
 USE TestDB ;
 SET NAMES utf8mb4;
 
@@ -10,7 +6,7 @@ SET @admin = (SELECT maND FROM NguoiDung WHERE email = 'admin@example.com');
 SET @sv    = (SELECT maND FROM NguoiDung WHERE email = 'sinhvien@example.com');
 SET @sa    = (SELECT maND FROM NguoiDung WHERE email = 'sysadmin@example.com');
 
--- ---------- Người dùng đăng nhập Google ----------
+
 INSERT INTO NguoiDung (hoTen, email, googleId, anhDaiDien, sdt, tenHienThi, truong, daThietLapHoSo, vaiTro, ngayTao, lanDangNhapCuoi)
 VALUES ('Lê Minh Anh', 'minhanh.21cntt@gmail.com', 'g-100000000000000001', NULL, '0905111222', 'Minh Anh', 'ĐH Sư phạm - ĐHĐN', 1, 'sinh_vien', NOW() - INTERVAL 20 DAY, NOW() - INTERVAL 1 DAY);
 SET @u1 = LAST_INSERT_ID();
@@ -24,7 +20,7 @@ INSERT INTO NguoiDung (hoTen, email, googleId, sdt, tenHienThi, truong, daThietL
 VALUES ('Đặng Hải Yến', 'haiyen.fake@gmail.com', 'g-100000000000000004', '0988555666', 'Hải Yến', 'ĐH Sư phạm - ĐHĐN', 1, 'sinh_vien', NOW() - INTERVAL 6 DAY, 'khoa', 'Đăng tin có dấu hiệu lừa đảo', NOW() - INTERVAL 2 DAY, @admin);
 SET @u4 = LAST_INSERT_ID();
 
--- ---------- Tin đăng (đủ các trạng thái) ----------
+
 INSERT INTO TinDang (tieuDe, moTa, tinhTrang, hinhThuc, gia, diaDiemGiaoDich, ngayDang, trangThai, maND, maMon, maDanhMuc, maNDKiemDuyet, ngayKiemDuyet)
 VALUES ('Giáo trình Giải tích 1', 'Giáo trình còn mới 90%, có ghi chú bút chì.', 'Còn 90%', 'ban', 50000, 'Thư viện trường', NOW() - INTERVAL 10 DAY, 'da_duyet', @u1,
         (SELECT maMon FROM MonHoc WHERE tenMon='Giải tích 1'), (SELECT maDanhMuc FROM DanhMucVatPham WHERE tenDanhMuc='Giáo trình'), @admin, NOW() - INTERVAL 10 DAY);
@@ -73,13 +69,13 @@ SET @yc4 = (SELECT maYC FROM YeuCauTraoDoi WHERE maTin = @t6 AND maNguoiGui = @u
 INSERT INTO GiaoDich (maTin, maNguoiMua, maNguoiBan, soTien, phuongThucTT, ngayThanhToan, maYC)
 VALUES (@t6, @u1, @sv, 40000, 'tien_mat', NOW() - INTERVAL 13 DAY, @yc4);
 
--- ---------- Báo cáo vi phạm ----------
+
 INSERT INTO BaoCao (maNguoiBaoCao, loaiDoiTuong, maTin, maNguoiBi, loaiViPham, noiDung, trangThai, ketQuaXuLy, maNDXuLy, ngayGui, ngayXuLy) VALUES
  (@sv,  'tin_dang',   @t7,  NULL, 'lua_dao', 'Tin yêu cầu chuyển khoản trước, nghi lừa đảo.', 'cho_xu_ly', NULL, NULL, NOW() - INTERVAL 3 DAY, NULL),
  (@u1,  'nguoi_dung', NULL, @u4,  'lua_dao', 'Người này nhận tiền rồi không giao tài liệu.', 'da_xu_ly', 'Xác nhận vi phạm, đã khóa tài khoản', @admin, NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 2 DAY),
  (@u2,  'tin_dang',   @t3,  NULL, 'khac',    'Tin này có vẻ trùng lặp.', 'bi_tu_choi', 'Không phát hiện vi phạm', @admin, NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 4 DAY);
 
--- ---------- Nhật ký ----------
+
 INSERT INTO NhatKyDangNhap (thoiGian, maND, tenTaiKhoan, hanhDong, phuongThuc, ketQua, lyDo, diaChiIP) VALUES
  (NOW() - INTERVAL 2 DAY, @u1, 'minhanh.21cntt@gmail.com', 'dang_nhap', 'google', 'thanh_cong', NULL, '113.190.10.21'),
  (NOW() - INTERVAL 2 DAY + INTERVAL 1 HOUR, @u1, 'minhanh.21cntt@gmail.com', 'dang_xuat', 'google', 'thanh_cong', NULL, '113.190.10.21'),
