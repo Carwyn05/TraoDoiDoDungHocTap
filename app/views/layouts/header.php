@@ -1,0 +1,109 @@
+<?php
+$user = current_user();
+$currentPath = rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+$homePath = rtrim((string)parse_url(base_url(), PHP_URL_PATH), '/');
+$tenWeb = Controller::getConfig('ten_website', 'Trao đổi đồ dùng học tập');
+$tenNguoiDung = $user ? trim((string)($user['tenHienThi'] ?? '')) : '';
+if ($user && $tenNguoiDung === '') {
+    $tenNguoiDung = (string)($user['hoTen'] ?? 'Sinh viên');
+}
+$coQuyen = fn(string $quyen): bool => $user !== null && Controller::hasPermission($quyen);
+$thongBaoLoi = $_SESSION['flash_error'] ?? null;
+$thongBaoThanhCong = $_SESSION['flash_success'] ?? null;
+unset($_SESSION['flash_error'], $_SESSION['flash_success']);
+$tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
+?>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($tieuDeTrang) ?></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="<?= asset_url('css/style.css') ?>" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <nav class="navbar navbar-expand-lg navbar-glass sticky-top py-3">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="<?= base_url() ?>">
+                <span class="brand-badge">UED</span>
+                <div class="d-flex flex-column">
+                    <span class="fw-bold fs-6 lh-1" style="color: var(--ued-blue);">TRƯỜNG ĐẠI HỌC SƯ PHẠM</span>
+                    <span class="fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: var(--ued-blue-dark);"><?= e(mb_strtoupper($tenWeb, 'UTF-8')) ?></span>
+                </div>
+            </a>
+
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                <i class="bi bi-list fs-2" style="color: var(--ued-blue);"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+    <li class="nav-item">
+        <a class="nav-link nav-link-ued <?= $currentPath === $homePath ? 'active' : '' ?>" href="<?= base_url() ?>">Trang chủ</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Giáo trình')) ?>">Giáo trình &amp; Sách</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Thiết bị')) ?>">Thiết bị Thực hành</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link nav-link-ued" href="<?= base_url('exchange') ?>">Yêu cầu Trao đổi</a>
+    </li>
+</ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    <?php if ($user): ?>
+                        <?php if ($coQuyen('tin.dang')): ?>
+                            <a href="<?= base_url('post/create') ?>" class="btn btn-ued-yellow btn-sm d-flex align-items-center gap-1 px-3 py-2">
+                                <i class="bi bi-plus-lg"></i> Đăng tin
+                            </a>
+                        <?php endif; ?>
+                        <div class="dropdown">
+                            <button class="btn btn-ued-outline btn-sm dropdown-toggle d-flex align-items-center gap-2 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="avatar-circle" style="width: 24px; height: 24px;"><?= e(get_initials($tenNguoiDung)) ?></span>
+                                <span><?= e($tenNguoiDung) ?></span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 mt-2">
+                                <li><a class="dropdown-item py-2" href="<?= base_url('profile') ?>"><i class="bi bi-person me-2"></i>Hồ sơ sinh viên</a></li>
+                                <?php if ($coQuyen('tin.xem_cua_toi')): ?>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('post/mine') ?>"><i class="bi bi-box-seam me-2"></i>Bài đăng của tôi</a></li>
+                                <?php endif; ?>
+                                <?php if ($coQuyen('tin.kiem_duyet')): ?>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('adminPost') ?>"><i class="bi bi-shield-check me-2"></i>Quản trị</a></li>
+                                <?php endif; ?>
+                                <?php if ($coQuyen('nhat_ky.xem')): ?>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('sysAdmin') ?>"><i class="bi bi-gear me-2"></i>Hệ thống</a></li>
+                                <?php endif; ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="post" action="<?= base_url('auth/logout') ?>" class="m-0">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="dropdown-item py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    <?php else: ?>
+                        <a href="<?= base_url('auth/login') ?>" class="btn btn-ued-outline">Đăng nhập</a>
+                        <a href="<?= base_url('post/create') ?>" class="btn btn-ued-blue">Đăng tin</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow-1">
+        <?php if ($thongBaoLoi || $thongBaoThanhCong): ?>
+            <div class="container pt-3">
+                <?php if ($thongBaoLoi): ?>
+                    <div class="alert alert-danger mb-2" role="alert"><?= e($thongBaoLoi) ?></div>
+                <?php endif; ?>
+                <?php if ($thongBaoThanhCong): ?>
+                    <div class="alert alert-success mb-2" role="alert"><?= e($thongBaoThanhCong) ?></div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
