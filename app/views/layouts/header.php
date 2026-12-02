@@ -68,7 +68,10 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
                                 <span><?= e($tenNguoiDung) ?></span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 mt-2">
+                                <?php if ($coQuyen('ho_so.xem')): ?>
                                 <li><a class="dropdown-item py-2" href="<?= base_url('profile') ?>"><i class="bi bi-person me-2"></i>Hồ sơ sinh viên</a></li>
+                                <?php endif; ?>
+                                
                                 <?php if ($coQuyen('tin.xem_cua_toi')): ?>
                                     <li><a class="dropdown-item py-2" href="<?= base_url('post/mine') ?>"><i class="bi bi-box-seam me-2"></i>Bài đăng của tôi</a></li>
                                 <?php endif; ?>
