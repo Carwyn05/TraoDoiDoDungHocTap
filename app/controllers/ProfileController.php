@@ -10,6 +10,37 @@ class ProfileController extends Controller
         $hoSo = (new UserModel())->find((int)$_SESSION['user']['maND']);
         $this->view('profile/index', ['hoSo' => $hoSo]);
     }
+        public function edit(): void
+    {
+        $this->requirePermission('ho_so.cap_nhat');
+
+        $userModel = new UserModel();
+        $user = $userModel->find((int)$_SESSION['user']['maND']);
+        $form = [
+            'hoTen' => (string)$user['hoTen'],
+            'tenHienThi' => (string)$user['tenHienThi'],
+            'truong' => (string)$user['truong'],
+            'sdt' => (string)($user['sdt'] ?? ''),
+        ];
+        $loi = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifyCsrf();
+            $form = $this->docForm();
+            $loi = $this->kiemTra($form);
+
+            if (!$loi) {
+                $userModel->capNhatHoSo((int)$user['maND'], $form);
+                $_SESSION['user']['hoTen'] = $form['hoTen'];
+                $_SESSION['user']['tenHienThi'] = $form['tenHienThi'];
+                Logger::log('cap_nhat_ho_so', 'Cập nhật hồ sơ cá nhân');
+                $_SESSION['flash_success'] = 'Đã cập nhật hồ sơ.';
+                $this->redirect('/profile');
+            }
+        }
+
+        $this->view('profile/edit', ['form' => $form, 'loi' => $loi, 'email' => $user['email']]);
+    }
 
     public function setup(): void
     {
