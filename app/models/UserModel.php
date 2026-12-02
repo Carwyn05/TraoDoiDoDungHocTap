@@ -14,4 +14,17 @@ class UserModel extends Model
     {
         $this->execute("UPDATE NguoiDung SET lanDangNhapCuoi = NOW() WHERE maND = ?", [$maND]);
     }
+        public function capNhatHoSo(int $maND, array $form, bool $danhDauDaThietLap = false): void
+    {
+        $data = [
+            'hoTen' => $form['hoTen'],
+            'tenHienThi' => $form['tenHienThi'],
+            'truong' => $form['truong'],
+            'sdt' => $form['sdt'],
+        ];
+        if ($danhDauDaThietLap) {
+            $data['daThietLapHoSo'] = 1;
+        }
+        $this->update($maND, $data);
+    }
 }
