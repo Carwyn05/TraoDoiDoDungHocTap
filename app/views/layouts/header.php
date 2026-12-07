@@ -80,7 +80,7 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
                                     <li><a class="dropdown-item py-2" href="<?= base_url('adminPost') ?>"><i class="bi bi-shield-check me-2 text-primary"></i>Quản trị nội dung</a></li>
                                 <?php endif; ?>
 
-                                <?php if ($coQuyen('cau_hinh.quan_ly') || $coQuyen('phan_quyen.quan_ly') || $coQuyen('nhat_ky.xem') || $coQuyen('sao_luu.quan_ly') || $coQuyen('tai_khoan_quan_tri.quan_ly')): ?>
+                                <?php if ($coQuyen('nhat_ky.xem') || $coQuyen('phan_quyen.vai_tro') || $coQuyen('phan_quyen.quyen') || $coQuyen('phan_quyen.gan_vai_tro') || $coQuyen('cau_hinh.quan_ly') || $coQuyen('sao_luu.thuc_hien') || $coQuyen('sao_luu.phuc_hoi')): ?>
                                     <li><a class="dropdown-item py-2" href="<?= base_url('sysAdmin') ?>"><i class="bi bi-gear-wide-connected me-2 text-danger"></i>Quản trị hệ thống</a></li>
                                 <?php endif; ?>
 
