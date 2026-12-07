@@ -1,0 +1,160 @@
+<?php
+
+class PostController extends Controller
+{
+    private const TINH_TRANG = ['Mới', 'Còn 90%', 'Còn 80%', 'Còn 70%', 'Đã dùng nhiều'];
+    private const HINH_THUC = ['trao_doi', 'ban', 'tang'];
+
+    public function create(): void
+    {
+        $this->requirePermission('tin.dang');
+
+        $form = [
+            'tieuDe' => '',
+            'moTa' => '',
+            'tinhTrang' => '',
+            'hinhThuc' => 'trao_doi',
+            'gia' => '',
+            'namPhienBan' => '',
+            'diaDiemGiaoDich' => '',
+            'maDanhMuc' => '',
+            'maNganh' => '',
+            'maMon' => '',
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->hienThiForm($form, []);
+            return;
+        }
+
+        $this->verifyCsrf();
+
+        $form = [
+            'tieuDe' => trim((string)($_POST['tieu_de'] ?? '')),
+            'moTa' => trim((string)($_POST['mo_ta'] ?? '')),
+            'tinhTrang' => trim((string)($_POST['tinh_trang'] ?? '')),
+            'hinhThuc' => trim((string)($_POST['hinh_thuc'] ?? 'trao_doi')),
+            'gia' => trim((string)($_POST['gia'] ?? '')),
+            'namPhienBan' => trim((string)($_POST['nam_phien_ban'] ?? '')),
+            'diaDiemGiaoDich' => trim((string)($_POST['dia_diem'] ?? '')),
+            'maDanhMuc' => trim((string)($_POST['ma_danh_muc'] ?? '')),
+            'maNganh' => trim((string)($_POST['ma_nganh'] ?? '')),
+            'maMon' => trim((string)($_POST['ma_mon'] ?? '')),
+        ];
+
+        $danhMucModel = new CategoryModel();
+        $loi = $this->kiemTraDuLieu($form, $danhMucModel);
+
+        $ketQuaAnh = Upload::kiemTra('anh');
+        if (!empty($ketQuaAnh['loi'])) {
+            $loi['anh'] = implode(' ', $ketQuaAnh['loi']);
+        } elseif (empty($ketQuaAnh['hopLe'])) {
+            $loi['anh'] = 'Vui lòng tải lên ít nhất 1 ảnh đồ dùng.';
+        }
+
+        if (!empty($loi)) {
+            $this->hienThiForm($form, $loi);
+            return;
+        }
+
+        $duongDanAnh = Upload::luu($ketQuaAnh['hopLe']);
+        if (count($duongDanAnh) !== count($ketQuaAnh['hopLe'])) {
+            foreach ($duongDanAnh as $tep) {
+                Upload::xoa($tep);
+            }
+            $loi['anh'] = 'Không thể lưu ảnh tải lên, vui lòng thử lại.';
+            $this->hienThiForm($form, $loi);
+            return;
+        }
+
+        $nguoiDung = current_user();
+        $maND = (int)$nguoiDung['maND'];
+        $postModel = new PostModel();
+        $maTin = $postModel->tao($maND, $form);
+
+        foreach ($duongDanAnh as $thuTu => $duongDan) {
+            $postModel->themAnh($maTin, $duongDan, $thuTu === 0, $thuTu + 1);
+        }
+
+        Logger::log('dang_tin', 'Đăng tin mới #' . $maTin . ': ' . $form['tieuDe']);
+        $_SESSION['flash_success'] = 'Đăng tin thành công! Tin của bạn đang chờ quản trị viên duyệt.';
+        $this->redirect('/post/mine');
+    }
+
+    private function kiemTraDuLieu(array $form, CategoryModel $danhMucModel): array
+    {
+        $loi = [];
+
+        if ($form['tieuDe'] === '') {
+            $loi['tieuDe'] = 'Vui lòng nhập tên đồ dùng.';
+        } elseif (mb_strlen($form['tieuDe']) > 200) {
+            $loi['tieuDe'] = 'Tên đồ dùng tối đa 200 ký tự.';
+        }
+
+        if (mb_strlen($form['moTa']) > 2000) {
+            $loi['moTa'] = 'Mô tả tối đa 2000 ký tự.';
+        }
+
+        if (!in_array($form['tinhTrang'], self::TINH_TRANG, true)) {
+            $loi['tinhTrang'] = 'Vui lòng chọn tình trạng hợp lệ.';
+        }
+
+        if (!in_array($form['hinhThuc'], self::HINH_THUC, true)) {
+            $loi['hinhThuc'] = 'Hình thức không hợp lệ.';
+        }
+
+        if ($form['hinhThuc'] === 'ban') {
+            if ($form['gia'] === '' || !ctype_digit($form['gia']) || (int)$form['gia'] <= 0) {
+                $loi['gia'] = 'Vui lòng nhập giá lớn hơn 0 đồng.';
+            }
+        }
+
+        if (mb_strlen($form['namPhienBan']) > 20) {
+            $loi['namPhienBan'] = 'Năm hoặc phiên bản tối đa 20 ký tự.';
+        }
+
+        if ($form['diaDiemGiaoDich'] === '') {
+            $loi['diaDiemGiaoDich'] = 'Vui lòng nhập địa điểm giao dịch.';
+        } elseif (mb_strlen($form['diaDiemGiaoDich']) > 150) {
+            $loi['diaDiemGiaoDich'] = 'Địa điểm giao dịch tối đa 150 ký tự.';
+        }
+
+        if ($form['maDanhMuc'] !== '') {
+            $maDanhMuc = ctype_digit($form['maDanhMuc']) ? (int)$form['maDanhMuc'] : 0;
+            if ($maDanhMuc <= 0 || !$danhMucModel->danhMucTonTai($maDanhMuc)) {
+                $loi['maDanhMuc'] = 'Danh mục không hợp lệ.';
+            }
+        }
+
+        $maNganh = 0;
+        if ($form['maNganh'] !== '') {
+            $maNganh = ctype_digit($form['maNganh']) ? (int)$form['maNganh'] : 0;
+            if ($maNganh <= 0) {
+                $loi['maNganh'] = 'Ngành học không hợp lệ.';
+            }
+        }
+
+        if ($form['maMon'] !== '') {
+            $maMon = ctype_digit($form['maMon']) ? (int)$form['maMon'] : 0;
+            if ($maMon <= 0 || $maNganh <= 0 || !$danhMucModel->monHocThuocNganh($maMon, $maNganh)) {
+                $loi['maMon'] = 'Vui lòng chọn môn học thuộc ngành đã chọn.';
+            }
+        }
+
+        return $loi;
+    }
+
+    private function hienThiForm(array $form, array $loi): void
+    {
+        $danhMucModel = new CategoryModel();
+
+        $this->view('post/create', [
+            'form' => $form,
+            'loi' => $loi,
+            'danhMuc' => $danhMucModel->danhSachDanhMuc(),
+            'nganh' => $danhMucModel->danhSachNganh(),
+            'monHoc' => $danhMucModel->danhSachMonHoc(),
+            'danhSachTinhTrang' => self::TINH_TRANG,
+        ]);
+    }
+}
