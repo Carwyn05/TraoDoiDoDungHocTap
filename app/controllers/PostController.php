@@ -5,6 +5,29 @@ class PostController extends Controller
     private const TINH_TRANG = ['Mới', 'Còn 90%', 'Còn 80%', 'Còn 70%', 'Đã dùng nhiều'];
     private const HINH_THUC = ['trao_doi', 'ban', 'tang'];
 
+    public function index(): void
+    {
+        $this->redirect('/post/mine');
+    }
+
+    public function mine(): void
+    {
+        $this->requirePermission('tin.xem_cua_toi');
+
+        $nguoiDung = current_user();
+        $maND = (int)$nguoiDung['maND'];
+
+        $postModel = new PostModel();
+        $danhSachTin = $postModel->danhSachCuaToi($maND);
+
+        $this->view('post/mine', [
+            'danhSachTin' => $danhSachTin,
+            'coTheDang' => Controller::hasPermission('tin.dang'),
+            'coTheSua' => Controller::hasPermission('tin.sua_cua_toi'),
+            'coTheXoa' => Controller::hasPermission('tin.xoa_cua_toi'),
+        ]);
+    }
+
     public function create(): void
     {
         $this->requirePermission('tin.dang');
