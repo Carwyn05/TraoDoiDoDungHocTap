@@ -4,6 +4,7 @@ class PostController extends Controller
 {
     private const TINH_TRANG = ['Mới', 'Còn 90%', 'Còn 80%', 'Còn 70%', 'Đã dùng nhiều'];
     private const HINH_THUC = ['trao_doi', 'ban', 'tang'];
+    private const TRANG_THAI_CHO_SUA = ['cho_duyet', 'da_duyet', 'tu_choi'];
 
     public function index(): void
     {
@@ -46,24 +47,12 @@ class PostController extends Controller
         ];
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $this->hienThiForm($form, []);
+            $this->hienThiForm('post/create', $form, []);
             return;
         }
 
         $this->verifyCsrf();
-
-        $form = [
-            'tieuDe' => trim((string)($_POST['tieu_de'] ?? '')),
-            'moTa' => trim((string)($_POST['mo_ta'] ?? '')),
-            'tinhTrang' => trim((string)($_POST['tinh_trang'] ?? '')),
-            'hinhThuc' => trim((string)($_POST['hinh_thuc'] ?? 'trao_doi')),
-            'gia' => trim((string)($_POST['gia'] ?? '')),
-            'namPhienBan' => trim((string)($_POST['nam_phien_ban'] ?? '')),
-            'diaDiemGiaoDich' => trim((string)($_POST['dia_diem'] ?? '')),
-            'maDanhMuc' => trim((string)($_POST['ma_danh_muc'] ?? '')),
-            'maNganh' => trim((string)($_POST['ma_nganh'] ?? '')),
-            'maMon' => trim((string)($_POST['ma_mon'] ?? '')),
-        ];
+        $form = $this->layDuLieuForm();
 
         $danhMucModel = new CategoryModel();
         $loi = $this->kiemTraDuLieu($form, $danhMucModel);
@@ -76,7 +65,7 @@ class PostController extends Controller
         }
 
         if (!empty($loi)) {
-            $this->hienThiForm($form, $loi);
+            $this->hienThiForm('post/create', $form, $loi);
             return;
         }
 
@@ -86,7 +75,7 @@ class PostController extends Controller
                 Upload::xoa($tep);
             }
             $loi['anh'] = 'Không thể lưu ảnh tải lên, vui lòng thử lại.';
-            $this->hienThiForm($form, $loi);
+            $this->hienThiForm('post/create', $form, $loi);
             return;
         }
 
@@ -102,6 +91,182 @@ class PostController extends Controller
         Logger::log('dang_tin', 'Đăng tin mới #' . $maTin . ': ' . $form['tieuDe']);
         $_SESSION['flash_success'] = 'Đăng tin thành công! Tin của bạn đang chờ quản trị viên duyệt.';
         $this->redirect('/post/mine');
+    }
+
+    public function edit(string $id = ''): void
+    {
+        $this->requirePermission('tin.sua_cua_toi');
+
+        $maTin = ctype_digit($id) ? (int)$id : 0;
+        if ($maTin <= 0) {
+            $_SESSION['flash_error'] = 'Tin đăng không hợp lệ.';
+            $this->redirect('/post/mine');
+        }
+
+        $nguoiDung = current_user();
+        $maND = (int)$nguoiDung['maND'];
+        $postModel = new PostModel();
+        $tin = $postModel->timCuaToi($maTin, $maND);
+
+        if (!$tin) {
+            $_SESSION['flash_error'] = 'Không tìm thấy tin đăng hoặc bạn không có quyền chỉnh sửa.';
+            $this->redirect('/post/mine');
+        }
+
+        $lyDoChan = $this->kiemTraQuyenSuaTin($postModel, $tin);
+        if ($lyDoChan !== null) {
+            $_SESSION['flash_error'] = $lyDoChan;
+            $this->redirect('/post/mine');
+        }
+
+        $anhHienTai = $postModel->anhCuaTin($maTin);
+        $soYeuCauCho = $postModel->demYeuCauTheoTrangThai($maTin, 'cho_phan_hoi');
+
+        $form = [
+            'tieuDe' => (string)$tin['tieuDe'],
+            'moTa' => (string)($tin['moTa'] ?? ''),
+            'tinhTrang' => (string)($tin['tinhTrang'] ?? ''),
+            'hinhThuc' => (string)$tin['hinhThuc'],
+            'gia' => (int)$tin['gia'] > 0 ? (string)(int)$tin['gia'] : '',
+            'namPhienBan' => (string)($tin['namPhienBan'] ?? ''),
+            'diaDiemGiaoDich' => (string)($tin['diaDiemGiaoDich'] ?? ''),
+            'maDanhMuc' => $tin['maDanhMuc'] !== null ? (string)$tin['maDanhMuc'] : '',
+            'maNganh' => $tin['maNganh'] !== null ? (string)$tin['maNganh'] : '',
+            'maMon' => $tin['maMon'] !== null ? (string)$tin['maMon'] : '',
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->hienThiForm('post/edit', $form, [], [
+                'tin' => $tin,
+                'anhHienTai' => $anhHienTai,
+                'anhXoa' => [],
+                'soYeuCauCho' => $soYeuCauCho,
+            ]);
+            return;
+        }
+
+        $this->verifyCsrf();
+        $form = $this->layDuLieuForm();
+
+        $danhMucModel = new CategoryModel();
+        $loi = $this->kiemTraDuLieu($form, $danhMucModel);
+
+        $anhXoaHopLe = [];
+        $banDoAnh = [];
+        foreach ($anhHienTai as $anh) {
+            $banDoAnh[(int)$anh['maAnh']] = $anh['duongDan'];
+        }
+
+        $rawAnhXoa = $_POST['xoa_anh'] ?? [];
+        if (is_array($rawAnhXoa)) {
+            foreach ($rawAnhXoa as $maAnhStr) {
+                if (ctype_digit((string)$maAnhStr)) {
+                    $maAnh = (int)$maAnhStr;
+                    if (isset($banDoAnh[$maAnh])) {
+                        $anhXoaHopLe[$maAnh] = $banDoAnh[$maAnh];
+                    }
+                }
+            }
+        }
+
+        $ketQuaAnh = Upload::kiemTra('anh');
+        if (!empty($ketQuaAnh['loi'])) {
+            $loi['anh'] = implode(' ', $ketQuaAnh['loi']);
+        }
+
+        $soAnhConLai = count($anhHienTai) - count($anhXoaHopLe) + count($ketQuaAnh['hopLe']);
+        if (!isset($loi['anh'])) {
+            if ($soAnhConLai < 1) {
+                $loi['anh'] = 'Tin đăng phải giữ lại ít nhất 1 ảnh.';
+            } elseif ($soAnhConLai > 5) {
+                $loi['anh'] = 'Tổng số ảnh tối đa là 5 ảnh (hiện còn ' . (count($anhHienTai) - count($anhXoaHopLe)) . ' ảnh cũ).';
+            }
+        }
+
+        if (!empty($loi)) {
+            $this->hienThiForm('post/edit', $form, $loi, [
+                'tin' => $tin,
+                'anhHienTai' => $anhHienTai,
+                'anhXoa' => array_keys($anhXoaHopLe),
+                'soYeuCauCho' => $soYeuCauCho,
+            ]);
+            return;
+        }
+
+        $duongDanAnhMoi = [];
+        if (!empty($ketQuaAnh['hopLe'])) {
+            $duongDanAnhMoi = Upload::luu($ketQuaAnh['hopLe']);
+            if (count($duongDanAnhMoi) !== count($ketQuaAnh['hopLe'])) {
+                foreach ($duongDanAnhMoi as $tep) {
+                    Upload::xoa($tep);
+                }
+                $loi['anh'] = 'Không thể lưu ảnh mới tải lên, vui lòng thử lại.';
+                $this->hienThiForm('post/edit', $form, $loi, [
+                    'tin' => $tin,
+                    'anhHienTai' => $anhHienTai,
+                    'anhXoa' => array_keys($anhXoaHopLe),
+                    'soYeuCauCho' => $soYeuCauCho,
+                ]);
+                return;
+            }
+        }
+
+        if (!empty($anhXoaHopLe)) {
+            $postModel->xoaAnhTheoDanhSach($maTin, array_keys($anhXoaHopLe));
+            foreach ($anhXoaHopLe as $duongDanCu) {
+                Upload::xoa($duongDanCu);
+            }
+        }
+
+        $thuTuBatDau = count($anhHienTai) - count($anhXoaHopLe);
+        foreach ($duongDanAnhMoi as $index => $duongDan) {
+            $postModel->themAnh($maTin, $duongDan, false, $thuTuBatDau + $index + 1);
+        }
+
+        $postModel->datLaiAnhBia($maTin);
+        $postModel->capNhat($maTin, $maND, $form);
+
+        Logger::log('sua_tin', 'Cập nhật tin #' . $maTin . ': ' . $form['tieuDe']);
+        $_SESSION['flash_success'] = 'Cập nhật tin thành công! Tin đã được chuyển sang trạng thái chờ duyệt.';
+        $this->redirect('/post/mine');
+    }
+
+    private function kiemTraQuyenSuaTin(PostModel $postModel, array $tin): ?string
+    {
+        $tt = $tin['trangThai'];
+
+        if ($tt === 'da_trao_doi') {
+            return 'Tin đã hoàn tất trao đổi nên không thể chỉnh sửa.';
+        }
+        if ($tt === 'an') {
+            return 'Tin đang bị quản trị viên ẩn nên không thể tự chỉnh sửa.';
+        }
+        if (!in_array($tt, self::TRANG_THAI_CHO_SUA, true)) {
+            return 'Trạng thái hiện tại của tin không cho phép chỉnh sửa.';
+        }
+
+        $soChapNhan = $postModel->demYeuCauTheoTrangThai((int)$tin['maTin'], 'chap_nhan');
+        if ($soChapNhan > 0) {
+            return 'Tin này đã chấp nhận một yêu cầu trao đổi nên không thể chỉnh sửa.';
+        }
+
+        return null;
+    }
+
+    private function layDuLieuForm(): array
+    {
+        return [
+            'tieuDe' => trim((string)($_POST['tieu_de'] ?? '')),
+            'moTa' => trim((string)($_POST['mo_ta'] ?? '')),
+            'tinhTrang' => trim((string)($_POST['tinh_trang'] ?? '')),
+            'hinhThuc' => trim((string)($_POST['hinh_thuc'] ?? 'trao_doi')),
+            'gia' => trim((string)($_POST['gia'] ?? '')),
+            'namPhienBan' => trim((string)($_POST['nam_phien_ban'] ?? '')),
+            'diaDiemGiaoDich' => trim((string)($_POST['dia_diem'] ?? '')),
+            'maDanhMuc' => trim((string)($_POST['ma_danh_muc'] ?? '')),
+            'maNganh' => trim((string)($_POST['ma_nganh'] ?? '')),
+            'maMon' => trim((string)($_POST['ma_mon'] ?? '')),
+        ];
     }
 
     private function kiemTraDuLieu(array $form, CategoryModel $danhMucModel): array
@@ -167,17 +332,17 @@ class PostController extends Controller
         return $loi;
     }
 
-    private function hienThiForm(array $form, array $loi): void
+    private function hienThiForm(string $viewName, array $form, array $loi, array $duLieuBoSung = []): void
     {
         $danhMucModel = new CategoryModel();
 
-        $this->view('post/create', [
+        $this->view($viewName, array_merge([
             'form' => $form,
             'loi' => $loi,
             'danhMuc' => $danhMucModel->danhSachDanhMuc(),
             'nganh' => $danhMucModel->danhSachNganh(),
             'monHoc' => $danhMucModel->danhSachMonHoc(),
             'danhSachTinhTrang' => self::TINH_TRANG,
-        ]);
+        ], $duLieuBoSung));
     }
 }

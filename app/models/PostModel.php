@@ -22,6 +22,36 @@ class PostModel extends Model
         ]);
     }
 
+    public function capNhat(int $maTin, int $maND, array $form): bool
+    {
+        $gia = $form['hinhThuc'] === 'ban' ? (int)$form['gia'] : 0;
+        $namPhienBan = $form['namPhienBan'] !== '' ? $form['namPhienBan'] : null;
+        $diaDiem = $form['diaDiemGiaoDich'] !== '' ? $form['diaDiemGiaoDich'] : null;
+        $maMon = $form['maMon'] !== '' ? (int)$form['maMon'] : null;
+        $maDanhMuc = $form['maDanhMuc'] !== '' ? (int)$form['maDanhMuc'] : null;
+
+        return $this->execute(
+            "UPDATE TinDang
+             SET tieuDe = ?, moTa = ?, tinhTrang = ?, hinhThuc = ?, gia = ?,
+                 namPhienBan = ?, diaDiemGiaoDich = ?, maMon = ?, maDanhMuc = ?,
+                 trangThai = 'cho_duyet', lyDoTuChoi = NULL
+             WHERE maTin = ? AND maND = ? AND trangThai <> 'da_xoa'",
+            [
+                $form['tieuDe'],
+                $form['moTa'],
+                $form['tinhTrang'],
+                $form['hinhThuc'],
+                $gia,
+                $namPhienBan,
+                $diaDiem,
+                $maMon,
+                $maDanhMuc,
+                $maTin,
+                $maND,
+            ]
+        );
+    }
+
     public function themAnh(int $maTin, string $duongDan, bool $laAnhBia, int $thuTu): void
     {
         $this->execute(
@@ -38,12 +68,56 @@ class PostModel extends Model
         );
     }
 
+    public function xoaAnhTheoDanhSach(int $maTin, array $danhSachMaAnh): void
+    {
+        if (empty($danhSachMaAnh)) {
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($danhSachMaAnh), '?'));
+        $params = array_merge([$maTin], array_values($danhSachMaAnh));
+        $this->execute(
+            "DELETE FROM AnhTin WHERE maTin = ? AND maAnh IN ($placeholders)",
+            $params
+        );
+    }
+
+    public function datLaiAnhBia(int $maTin): void
+    {
+        $anhConLai = $this->fetchAll(
+            "SELECT maAnh FROM AnhTin WHERE maTin = ? ORDER BY laAnhBia DESC, thuTu ASC, maAnh ASC",
+            [$maTin]
+        );
+        if (empty($anhConLai)) {
+            return;
+        }
+        $this->execute("UPDATE AnhTin SET laAnhBia = 0 WHERE maTin = ?", [$maTin]);
+        foreach ($anhConLai as $index => $anh) {
+            $this->execute(
+                "UPDATE AnhTin SET laAnhBia = ?, thuTu = ? WHERE maAnh = ? AND maTin = ?",
+                [$index === 0 ? 1 : 0, $index + 1, (int)$anh['maAnh'], $maTin]
+            );
+        }
+    }
+
     public function timCuaToi(int $maTin, int $maND): ?array
     {
         return $this->fetchOne(
-            "SELECT * FROM TinDang WHERE maTin = ? AND maND = ? AND trangThai <> 'da_xoa' LIMIT 1",
+            "SELECT t.*, m.maNganh
+             FROM TinDang t
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             WHERE t.maTin = ? AND t.maND = ? AND t.trangThai <> 'da_xoa'
+             LIMIT 1",
             [$maTin, $maND]
         );
+    }
+
+    public function demYeuCauTheoTrangThai(int $maTin, string $trangThai): int
+    {
+        $dong = $this->fetchOne(
+            "SELECT COUNT(*) AS tong FROM YeuCauTraoDoi WHERE maTin = ? AND trangThai = ?",
+            [$maTin, $trangThai]
+        );
+        return (int)($dong['tong'] ?? 0);
     }
 
     public function danhSachCuaToi(int $maND): array
@@ -52,7 +126,8 @@ class PostModel extends Model
             "SELECT t.maTin, t.tieuDe, t.hinhThuc, t.gia, t.trangThai, t.lyDoTuChoi, t.lyDoAn, t.ngayDang,
                     m.tenMon, d.tenDanhMuc,
                     (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS anhBia,
-                    (SELECT COUNT(*) FROM YeuCauTraoDoi y WHERE y.maTin = t.maTin AND y.trangThai = 'cho_phan_hoi') AS soYeuCauCho
+                    (SELECT COUNT(*) FROM YeuCauTraoDoi y WHERE y.maTin = t.maTin AND y.trangThai = 'cho_phan_hoi') AS soYeuCauCho,
+                    (SELECT COUNT(*) FROM YeuCauTraoDoi y WHERE y.maTin = t.maTin AND y.trangThai = 'chap_nhan') AS soYeuCauChapNhan
              FROM TinDang t
              LEFT JOIN MonHoc m ON m.maMon = t.maMon
              LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc

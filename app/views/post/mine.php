@@ -42,7 +42,8 @@ $nhanTrangThai = [
                         $tt = $tin['trangThai'];
                         [$tenTT, $lopTT] = $nhanTrangThai[$tt] ?? [$tt, 'bg-secondary'];
                         $anh = !empty($tin['anhBia']) ? base_url($tin['anhBia']) : asset_url('images/default-item.svg');
-                        $choPhepSua = $coTheSua && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi'], true);
+                        $daChotGiaoDich = (int)($tin['soYeuCauChapNhan'] ?? 0) > 0;
+                        $choPhepSua = $coTheSua && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi'], true) && !$daChotGiaoDich;
                         $choPhepXoa = $coTheXoa && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi', 'an'], true);
                         ?>
                         <div class="col-12">
@@ -56,9 +57,12 @@ $nhanTrangThai = [
                                         <div class="col">
                                             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                                                 <span class="badge <?= $lopTT ?>"><?= e($tenTT) ?></span>
+                                                <?php if ($daChotGiaoDich && $tt === 'da_duyet'): ?>
+                                                    <span class="badge bg-info text-dark">Đang giao dịch</span>
+                                                <?php endif; ?>
                                                 <span class="fw-bold text-primary"><?= e(format_price_or_exchange((float)$tin['gia'], $tin['hinhThuc'])) ?></span>
                                                 <?php if ((int)$tin['soYeuCauCho'] > 0): ?>
-                                                    <span class="badge bg-info text-dark">
+                                                    <span class="badge bg-warning-subtle text-dark border">
                                                         <i class="bi bi-chat-dots me-1"></i><?= (int)$tin['soYeuCauCho'] ?> yêu cầu chờ
                                                     </span>
                                                 <?php endif; ?>
