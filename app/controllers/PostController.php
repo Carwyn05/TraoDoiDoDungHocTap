@@ -6,6 +6,8 @@ class PostController extends Controller
     private const HINH_THUC = ['trao_doi', 'ban', 'tang'];
     private const TRANG_THAI_CHO_SUA = ['cho_duyet', 'da_duyet', 'tu_choi'];
 
+    private const TRANG_THAI_CHO_XOA = ['cho_duyet', 'da_duyet', 'tu_choi', 'an'];
+
     public function index(): void
     {
         $this->redirect('/post/mine');
@@ -344,5 +346,56 @@ class PostController extends Controller
             'monHoc' => $danhMucModel->danhSachMonHoc(),
             'danhSachTinhTrang' => self::TINH_TRANG,
         ], $duLieuBoSung));
+    }
+    public function delete(string $id = ''): void
+    {
+        $this->requirePermission('tin.xoa_cua_toi');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('/post/mine');
+        }
+
+        $this->verifyCsrf();
+
+        $maTin = ctype_digit($id) ? (int)$id : 0;
+        if ($maTin <= 0) {
+            $_SESSION['flash_error'] = 'Tin đăng không hợp lệ.';
+            $this->redirect('/post/mine');
+        }
+
+        $nguoiDung = current_user();
+        $maND = (int)$nguoiDung['maND'];
+        $postModel = new PostModel();
+        $tin = $postModel->timCuaToi($maTin, $maND);
+
+        if (!$tin) {
+            $_SESSION['flash_error'] = 'Không tìm thấy tin đăng hoặc bạn không có quyền xóa.';
+            $this->redirect('/post/mine');
+        }
+
+        if ($tin['trangThai'] === 'da_trao_doi') {
+            $_SESSION['flash_error'] = 'Tin đã hoàn tất trao đổi nên không thể xóa.';
+            $this->redirect('/post/mine');
+        }
+
+        if (!in_array($tin['trangThai'], self::TRANG_THAI_CHO_XOA, true)) {
+            $_SESSION['flash_error'] = 'Trạng thái hiện tại của tin không cho phép xóa.';
+            $this->redirect('/post/mine');
+        }
+
+        $soChapNhan = $postModel->demYeuCauTheoTrangThai($maTin, 'chap_nhan');
+        if ($soChapNhan > 0) {
+            $_SESSION['flash_error'] = 'Tin này đang có yêu cầu trao đổi đã chấp nhận, vui lòng hủy yêu cầu trước khi xóa tin.';
+            $this->redirect('/post/mine');
+        }
+
+        if ($postModel->xoaMem($maTin, $maND)) {
+            Logger::log('xoa_tin', 'Xóa tin #' . $maTin . ': ' . $tin['tieuDe']);
+            $_SESSION['flash_success'] = 'Đã xóa tin đăng thành công.';
+        } else {
+            $_SESSION['flash_error'] = 'Không thể xóa tin đăng, vui lòng thử lại.';
+        }
+
+        $this->redirect('/post/mine');
     }
 }

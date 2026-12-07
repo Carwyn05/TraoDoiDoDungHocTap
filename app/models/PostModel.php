@@ -136,4 +136,24 @@ class PostModel extends Model
             [$maND]
         );
     }
+    public function xoaMem(int $maTin, int $maND): bool
+    {
+        $daXoa = $this->execute(
+            "UPDATE TinDang
+             SET trangThai = 'da_xoa'
+             WHERE maTin = ? AND maND = ? AND trangThai IN ('cho_duyet', 'da_duyet', 'tu_choi', 'an')",
+            [$maTin, $maND]
+        );
+
+        if ($daXoa) {
+            $this->execute(
+                "UPDATE YeuCauTraoDoi
+                 SET trangThai = 'huy'
+                 WHERE maTin = ? AND trangThai = 'cho_phan_hoi'",
+                [$maTin]
+            );
+        }
+
+        return $daXoa;
+    }
 }

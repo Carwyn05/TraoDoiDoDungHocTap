@@ -44,7 +44,7 @@ $nhanTrangThai = [
                         $anh = !empty($tin['anhBia']) ? base_url($tin['anhBia']) : asset_url('images/default-item.svg');
                         $daChotGiaoDich = (int)($tin['soYeuCauChapNhan'] ?? 0) > 0;
                         $choPhepSua = $coTheSua && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi'], true) && !$daChotGiaoDich;
-                        $choPhepXoa = $coTheXoa && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi', 'an'], true);
+                        $choPhepXoa = $coTheXoa && in_array($tt, ['cho_duyet', 'da_duyet', 'tu_choi', 'an'], true) && !$daChotGiaoDich;
                         ?>
                         <div class="col-12">
                             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
