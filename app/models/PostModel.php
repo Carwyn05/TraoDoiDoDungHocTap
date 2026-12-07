@@ -202,4 +202,99 @@ class PostModel extends Model
             [$maTin]
         );
     }
+    private function xayDungDieuKienTimKiem(array $boLoc): array
+    {
+        $where = ["t.trangThai = 'da_duyet'"];
+        $params = [];
+
+        if ($boLoc['q'] !== '') {
+            $tuKhoa = '%' . addcslashes($boLoc['q'], '%_\\') . '%';
+            $where[] = "(t.tieuDe LIKE ? OR t.moTa LIKE ? OR m.tenMon LIKE ? OR d.tenDanhMuc LIKE ?)";
+            $params[] = $tuKhoa;
+            $params[] = $tuKhoa;
+            $params[] = $tuKhoa;
+            $params[] = $tuKhoa;
+        }
+
+        if ($boLoc['maDanhMuc'] > 0) {
+            $where[] = "t.maDanhMuc = ?";
+            $params[] = $boLoc['maDanhMuc'];
+        }
+
+        if ($boLoc['maNganh'] > 0) {
+            $where[] = "m.maNganh = ?";
+            $params[] = $boLoc['maNganh'];
+        }
+
+        if ($boLoc['maMon'] > 0) {
+            $where[] = "t.maMon = ?";
+            $params[] = $boLoc['maMon'];
+        }
+
+        if ($boLoc['hinhThuc'] !== '') {
+            $where[] = "t.hinhThuc = ?";
+            $params[] = $boLoc['hinhThuc'];
+        }
+
+        if ($boLoc['tinhTrang'] !== '') {
+            $where[] = "t.tinhTrang = ?";
+            $params[] = $boLoc['tinhTrang'];
+        }
+
+        if ($boLoc['giaTu'] !== null) {
+            $where[] = "t.hinhThuc = 'ban' AND t.gia >= ?";
+            $params[] = $boLoc['giaTu'];
+        }
+
+        if ($boLoc['giaDen'] !== null) {
+            $where[] = "t.hinhThuc = 'ban' AND t.gia <= ?";
+            $params[] = $boLoc['giaDen'];
+        }
+
+        return [implode(' AND ', $where), $params];
+    }
+
+    public function demKetQuaTimKiem(array $boLoc): int
+    {
+        [$dieuKien, $params] = $this->xayDungDieuKienTimKiem($boLoc);
+        $dong = $this->fetchOne(
+            "SELECT COUNT(*) AS tong
+             FROM TinDang t
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             WHERE $dieuKien",
+            $params
+        );
+        return (int)($dong['tong'] ?? 0);
+    }
+
+    public function timKiemVaLoc(array $boLoc, int $gioiHan, int $viTri): array
+    {
+        [$dieuKien, $params] = $this->xayDungDieuKienTimKiem($boLoc);
+
+        $sapXepSql = match ($boLoc['sapXep']) {
+            'gia_tang' => 't.gia ASC, t.ngayDang DESC',
+            'gia_giam' => 't.gia DESC, t.ngayDang DESC',
+            'cu_nhat' => 't.ngayKiemDuyet ASC, t.ngayDang ASC',
+            default => 't.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC',
+        };
+
+        $gioiHan = max(1, min(60, $gioiHan));
+        $viTri = max(0, $viTri);
+
+        return $this->fetchAll(
+            "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                    t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc,
+                    d.tenDanhMuc, m.tenMon, u.hoTen,
+                    (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
+             FROM TinDang t
+             JOIN NguoiDung u ON u.maND = t.maND
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             WHERE $dieuKien
+             ORDER BY $sapXepSql
+             LIMIT $gioiHan OFFSET $viTri",
+            $params
+        );
+    }
 }

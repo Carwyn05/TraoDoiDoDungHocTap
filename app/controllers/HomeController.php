@@ -2,6 +2,10 @@
 
 class HomeController extends Controller
 {
+    private const TINH_TRANG = ['Mới', 'Còn 90%', 'Còn 80%', 'Còn 70%', 'Đã dùng nhiều'];
+    private const HINH_THUC = ['trao_doi', 'ban', 'tang'];
+    private const SAP_XEP = ['moi_nhat', 'cu_nhat', 'gia_tang', 'gia_giam'];
+
     public function index(): void
     {
         $postModel = new PostModel();
@@ -12,6 +16,58 @@ class HomeController extends Controller
         $thongKe = $postModel->thongKeCongKhai();
 
         $this->view('home/index', compact('posts', 'categories', 'thongKe'));
+    }
+
+    public function search(): void
+    {
+        $rawDanhMuc = trim((string)($_GET['danh_muc'] ?? ''));
+        $rawNganh = trim((string)($_GET['nganh'] ?? ''));
+        $rawMon = trim((string)($_GET['mon'] ?? ''));
+        $rawHinhThuc = trim((string)($_GET['hinh_thuc'] ?? ''));
+        $rawTinhTrang = trim((string)($_GET['tinh_trang'] ?? ''));
+        $rawGiaTu = trim((string)($_GET['gia_tu'] ?? ''));
+        $rawGiaDen = trim((string)($_GET['gia_den'] ?? ''));
+        $rawSapXep = trim((string)($_GET['sap_xep'] ?? 'moi_nhat'));
+        $rawTrang = trim((string)($_GET['page'] ?? '1'));
+
+        $boLoc = [
+            'q' => mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100),
+            'maDanhMuc' => ctype_digit($rawDanhMuc) ? (int)$rawDanhMuc : 0,
+            'maNganh' => ctype_digit($rawNganh) ? (int)$rawNganh : 0,
+            'maMon' => ctype_digit($rawMon) ? (int)$rawMon : 0,
+            'hinhThuc' => in_array($rawHinhThuc, self::HINH_THUC, true) ? $rawHinhThuc : '',
+            'tinhTrang' => in_array($rawTinhTrang, self::TINH_TRANG, true) ? $rawTinhTrang : '',
+            'giaTu' => ($rawGiaTu !== '' && ctype_digit($rawGiaTu)) ? (int)$rawGiaTu : null,
+            'giaDen' => ($rawGiaDen !== '' && ctype_digit($rawGiaDen)) ? (int)$rawGiaDen : null,
+            'sapXep' => in_array($rawSapXep, self::SAP_XEP, true) ? $rawSapXep : 'moi_nhat',
+        ];
+
+        $soTinMoiTrang = 12;
+        $trangHienTai = max(1, ctype_digit($rawTrang) ? (int)$rawTrang : 1);
+
+        $postModel = new PostModel();
+        $categoryModel = new CategoryModel();
+
+        $tongKetQua = $postModel->demKetQuaTimKiem($boLoc);
+        $tongTrang = max(1, (int)ceil($tongKetQua / $soTinMoiTrang));
+        if ($trangHienTai > $tongTrang) {
+            $trangHienTai = $tongTrang;
+        }
+        $viTri = ($trangHienTai - 1) * $soTinMoiTrang;
+
+        $posts = $postModel->timKiemVaLoc($boLoc, $soTinMoiTrang, $viTri);
+
+        $this->view('home/search', [
+            'posts' => $posts,
+            'boLoc' => $boLoc,
+            'tongKetQua' => $tongKetQua,
+            'trangHienTai' => $trangHienTai,
+            'tongTrang' => $tongTrang,
+            'danhMuc' => $categoryModel->danhSachDanhMuc(),
+            'nganh' => $categoryModel->danhSachNganh(),
+            'monHoc' => $categoryModel->danhSachMonHoc(),
+            'danhSachTinhTrang' => self::TINH_TRANG,
+        ]);
     }
 
     public function detail(string $id = ''): void
