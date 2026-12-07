@@ -150,12 +150,62 @@ $anhChinh = !empty($danhSachAnh[0]['duongDan']) ? base_url($danhSachAnh[0]['duon
                                 </a>
                             <?php endif; ?>
                         <?php endif; ?>
+
+                        <?php if ($daDangNhap && !$laChuTin && Controller::hasPermission('bao_cao.gui')): ?>
+                            <div class="mt-3 pt-2 border-top text-end">
+                                <button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0" data-bs-toggle="modal" data-bs-target="#modalBaoCaoViPham">
+                                    <i class="bi bi-flag me-1"></i>Báo cáo tin đăng hoặc người dùng vi phạm
+                                </button>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<?php if ($daDangNhap && !$laChuTin && Controller::hasPermission('bao_cao.gui')): ?>
+    <div class="modal fade" id="modalBaoCaoViPham" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form method="post" action="<?= base_url('report/create') ?>" class="modal-content">
+                <?= csrf_field() ?>
+                <input type="hidden" name="ma_tin" value="<?= (int)$tin['maTin'] ?>">
+                <div class="modal-header">
+                    <h5 class="modal-title fs-6 fw-bold">Báo cáo vi phạm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Đối tượng báo cáo</label>
+                        <select class="form-select form-select-sm" name="loai_doi_tuong">
+                            <option value="tin_dang">Nội dung tin đăng này</option>
+                            <option value="nguoi_dung">Tài khoản người đăng (<?= e($tin['hoTen']) ?>)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Nhóm vi phạm</label>
+                        <select class="form-select form-select-sm" name="loai_vi_pham">
+                            <option value="lua_dao">Dấu hiệu lừa đảo / yêu cầu chuyển khoản trước</option>
+                            <option value="sai_su_that">Thông tin sai sự thật</option>
+                            <option value="spam">Spam / Quảng cáo</option>
+                            <option value="noi_dung_khong_phu_hop">Nội dung không phù hợp môi trường học đường</option>
+                            <option value="khac">Vi phạm khác</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold">Mô tả chi tiết <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" name="noi_dung" rows="3" maxlength="500" required placeholder="Mô tả cụ thể vấn đề bạn phát hiện..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-sm btn-danger">Gửi báo cáo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
 
 <script>
 (function () {

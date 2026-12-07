@@ -41,19 +41,19 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
 
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
-    <li class="nav-item">
-        <a class="nav-link nav-link-ued <?= $currentPath === $homePath ? 'active' : '' ?>" href="<?= base_url() ?>">Trang chủ</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Giáo trình')) ?>">Giáo trình &amp; Sách</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Thiết bị')) ?>">Thiết bị Thực hành</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link nav-link-ued" href="<?= base_url('exchange') ?>">Yêu cầu Trao đổi</a>
-    </li>
-</ul>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued <?= $currentPath === $homePath ? 'active' : '' ?>" href="<?= base_url() ?>">Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Giáo trình')) ?>">Giáo trình &amp; Sách</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Thiết bị')) ?>">Thiết bị Thực hành</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued" href="<?= base_url('exchange') ?>">Yêu cầu Trao đổi</a>
+                    </li>
+                </ul>
 
                 <div class="d-flex align-items-center gap-2">
                     <?php if ($user): ?>
@@ -69,18 +69,21 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 mt-2">
                                 <?php if ($coQuyen('ho_so.xem')): ?>
-                                <li><a class="dropdown-item py-2" href="<?= base_url('profile') ?>"><i class="bi bi-person me-2"></i>Hồ sơ sinh viên</a></li>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('profile') ?>"><i class="bi bi-person me-2"></i>Hồ sơ sinh viên</a></li>
                                 <?php endif; ?>
-                                
+
                                 <?php if ($coQuyen('tin.xem_cua_toi')): ?>
                                     <li><a class="dropdown-item py-2" href="<?= base_url('post/mine') ?>"><i class="bi bi-box-seam me-2"></i>Bài đăng của tôi</a></li>
                                 <?php endif; ?>
-                                <?php if ($coQuyen('tin.kiem_duyet')): ?>
-                                    <li><a class="dropdown-item py-2" href="<?= base_url('adminPost') ?>"><i class="bi bi-shield-check me-2"></i>Quản trị</a></li>
+
+                                <?php if ($coQuyen('tin.kiem_duyet') || $coQuyen('tin.quan_ly') || $coQuyen('bao_cao.xem') || $coQuyen('nguoi_dung.xem') || $coQuyen('danh_muc.quan_ly') || $coQuyen('thong_ke.xem')): ?>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('adminPost') ?>"><i class="bi bi-shield-check me-2 text-primary"></i>Quản trị nội dung</a></li>
                                 <?php endif; ?>
-                                <?php if ($coQuyen('nhat_ky.xem')): ?>
-                                    <li><a class="dropdown-item py-2" href="<?= base_url('sysAdmin') ?>"><i class="bi bi-gear me-2"></i>Hệ thống</a></li>
+
+                                <?php if ($coQuyen('cau_hinh.quan_ly') || $coQuyen('phan_quyen.quan_ly') || $coQuyen('nhat_ky.xem') || $coQuyen('sao_luu.quan_ly') || $coQuyen('tai_khoan_quan_tri.quan_ly')): ?>
+                                    <li><a class="dropdown-item py-2" href="<?= base_url('sysAdmin') ?>"><i class="bi bi-gear-wide-connected me-2 text-danger"></i>Quản trị hệ thống</a></li>
                                 <?php endif; ?>
+
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
                                     <form method="post" action="<?= base_url('auth/logout') ?>" class="m-0">

@@ -89,7 +89,7 @@ class HomeController extends Controller
         $nguoiDung = current_user();
         $maNDHienTai = $nguoiDung ? (int)$nguoiDung['maND'] : 0;
         $laChuTin = $maNDHienTai > 0 && $maNDHienTai === (int)$tin['maND'];
-        $laQuanTri = Controller::hasPermission('tin.duyet');
+        $laQuanTri = Controller::hasPermission('tin.kiem_duyet');
 
         $congKhai = in_array($tin['trangThai'], ['da_duyet', 'da_trao_doi'], true);
         if (!$congKhai && !$laChuTin && !$laQuanTri) {
