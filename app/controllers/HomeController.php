@@ -1,16 +1,53 @@
 <?php
+
 class HomeController extends Controller
 {
-    public function index()
+    public function index(): void
     {
-        // 1. Test đọc cấu hình từ bảng CauHinh
-        $tenWeb = Controller::getConfig('ten_website', 'Chưa kết nối được CSDL');
+        $postModel = new PostModel();
+        $categoryModel = new CategoryModel();
 
-        // 2. Test ghi 1 dòng vào bảng NhatKyHoatDong
-        Logger::log('test_he_thong', 'Kiểm tra khởi chạy khung MVC thành công');
+        $posts = $postModel->danhSachDaDuyet(24);
+        $categories = $categoryModel->danhSachDanhMuc();
+        $thongKe = $postModel->thongKeCongKhai();
 
-        echo "<h2>✅ Khung lõi MVC hoạt động tốt!</h2>";
-        echo "<p>Tên website lấy từ TestDB: <b>$tenWeb</b></p>";
-        echo "<p>Hãy mở phpMyAdmin kiểm tra bảng <code>NhatKyHoatDong</code> xem đã có dòng log mới chưa.</p>";
+        $this->view('home/index', compact('posts', 'categories', 'thongKe'));
+    }
+
+    public function detail(string $id = ''): void
+    {
+        $maTin = ctype_digit($id) ? (int)$id : 0;
+        if ($maTin <= 0) {
+            $_SESSION['flash_error'] = 'Tin đăng không hợp lệ.';
+            $this->redirect('/');
+        }
+
+        $postModel = new PostModel();
+        $tin = $postModel->timChiTietCongKhai($maTin);
+
+        if (!$tin) {
+            $_SESSION['flash_error'] = 'Tin đăng không tồn tại hoặc đã bị xóa.';
+            $this->redirect('/');
+        }
+
+        $nguoiDung = current_user();
+        $maNDHienTai = $nguoiDung ? (int)$nguoiDung['maND'] : 0;
+        $laChuTin = $maNDHienTai > 0 && $maNDHienTai === (int)$tin['maND'];
+        $laQuanTri = Controller::hasPermission('tin.duyet');
+
+        $congKhai = in_array($tin['trangThai'], ['da_duyet', 'da_trao_doi'], true);
+        if (!$congKhai && !$laChuTin && !$laQuanTri) {
+            $_SESSION['flash_error'] = 'Tin đăng này hiện chưa được công khai.';
+            $this->redirect('/');
+        }
+
+        $danhSachAnh = $postModel->anhCuaTin($maTin);
+
+        $this->view('home/detail', [
+            'tin' => $tin,
+            'danhSachAnh' => $danhSachAnh,
+            'laChuTin' => $laChuTin,
+            'daDangNhap' => $nguoiDung !== null,
+        ]);
     }
 }

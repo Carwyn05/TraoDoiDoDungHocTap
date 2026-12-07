@@ -156,4 +156,50 @@ class PostModel extends Model
 
         return $daXoa;
     }
+    public function danhSachDaDuyet(int $gioiHan = 20): array
+    {
+        $gioiHan = max(1, min(100, $gioiHan));
+        return $this->fetchAll(
+            "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                    t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc,
+                    d.tenDanhMuc, m.tenMon, u.hoTen,
+                    (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
+             FROM TinDang t
+             JOIN NguoiDung u ON u.maND = t.maND
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             WHERE t.trangThai = 'da_duyet'
+             ORDER BY t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
+             LIMIT $gioiHan"
+        );
+    }
+
+    public function thongKeCongKhai(): array
+    {
+        $tin = $this->fetchOne("SELECT COUNT(*) AS tong FROM TinDang WHERE trangThai = 'da_duyet'");
+        $nd = $this->fetchOne("SELECT COUNT(*) AS tong FROM NguoiDung WHERE trangThai = 'hoat_dong'");
+        $gd = $this->fetchOne("SELECT COUNT(*) AS tong FROM TinDang WHERE trangThai = 'da_trao_doi'");
+
+        return [
+            'tongTin' => (int)($tin['tong'] ?? 0),
+            'tongNguoiDung' => (int)($nd['tong'] ?? 0),
+            'tongGiaoDich' => (int)($gd['tong'] ?? 0),
+        ];
+    }
+
+   public function timChiTietCongKhai(int $maTin): ?array
+    {
+        return $this->fetchOne(
+            "SELECT t.*, d.tenDanhMuc, m.tenMon, n.tenNganh,
+                    u.hoTen, u.email
+             FROM TinDang t
+             JOIN NguoiDung u ON u.maND = t.maND
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             LEFT JOIN Nganh n ON n.maNganh = m.maNganh
+             WHERE t.maTin = ? AND t.trangThai <> 'da_xoa'
+             LIMIT 1",
+            [$maTin]
+        );
+    }
 }

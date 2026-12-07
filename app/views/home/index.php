@@ -113,32 +113,35 @@ $anhMacDinh = asset_url('images/default-item.svg');
         <?php if ($posts): ?>
             <div class="row g-4" id="itemsGrid">
                 <?php foreach ($posts as $post): ?>
-                    <?php $anh = !empty($post['duongDan']) ? base_url($post['duongDan']) : $anhMacDinh; ?>
+                    <?php
+                    $anh = !empty($post['duongDan']) ? base_url($post['duongDan']) : $anhMacDinh;
+                    $linkChiTiet = base_url('home/detail/' . (int)$post['maTin']);
+                    ?>
                     <div class="col-12 col-sm-6 col-lg-3 item-col" data-category="<?= (int)$post['maDanhMuc'] ?>">
                         <div class="card-3d-wrapper">
-                            <article class="item-card-3d">
-                                <div class="item-card-media">
-                                    <img src="<?= e($anh) ?>" alt="<?= e($post['tieuDe']) ?>" onerror="this.onerror=null;this.src='<?= e($anhMacDinh) ?>'">
-                                    <span class="badge-status"><?= e($post['tinhTrang'] ?? '') ?></span>
-                                    <span class="badge-exchange-type"><?= e(format_price_or_exchange((float)($post['gia'] ?? 0), (string)($post['hinhThuc'] ?? 'trao_doi'))) ?></span>
-                                </div>
-                                <div class="item-card-body">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="item-category-tag mb-0"><?= e($post['tenDanhMuc'] ?? '') ?></span>
-                                        <span class="text-muted" style="font-size: 0.72rem;"><?= e(date('d/m/Y', strtotime((string)$post['ngayDang']))) ?></span>
+                            <a href="<?= e($linkChiTiet) ?>" class="text-decoration-none text-reset d-block h-100 position-relative" style="z-index: 2;">
+                                <article class="item-card-3d">
+                                    <div class="item-card-media">
+                                        <img src="<?= e($anh) ?>" alt="<?= e($post['tieuDe']) ?>" onerror="this.onerror=null;this.src='<?= e($anhMacDinh) ?>'">
+                                        <span class="badge-status"><?= e($post['tinhTrang'] ?? '') ?></span>
+                                        <span class="badge-exchange-type"><?= e(format_price_or_exchange((float)($post['gia'] ?? 0), (string)($post['hinhThuc'] ?? 'trao_doi'))) ?></span>
                                     </div>
-                                    <h3 class="item-title">
-                                        <a href="<?= base_url('home/detail/' . (int)$post['maTin']) ?>" class="text-decoration-none text-reset"><?= e($post['tieuDe']) ?></a>
-                                    </h3>
-                                    <div class="item-meta-footer">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="avatar-circle"><?= e(get_initials((string)($post['hoTen'] ?? 'SV'))) ?></div>
-                                            <span class="small fw-medium text-secondary"><?= e($post['hoTen'] ?? '') ?></span>
+                                    <div class="item-card-body">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <span class="item-category-tag mb-0"><?= e($post['tenDanhMuc'] ?? '') ?></span>
+                                            <span class="text-muted" style="font-size: 0.72rem;"><?= e(date('d/m/Y', strtotime((string)$post['ngayDang']))) ?></span>
                                         </div>
-                                        <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i><?= e($post['diaDiemGiaoDich'] ?? '') ?></span>
+                                        <h3 class="item-title"><?= e($post['tieuDe']) ?></h3>
+                                        <div class="item-meta-footer">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="avatar-circle"><?= e(get_initials((string)($post['hoTen'] ?? 'SV'))) ?></div>
+                                                <span class="small fw-medium text-secondary"><?= e($post['hoTen'] ?? '') ?></span>
+                                            </div>
+                                            <span class="small text-muted"><i class="bi bi-geo-alt me-1"></i><?= e($post['diaDiemGiaoDich'] ?? '') ?></span>
+                                        </div>
                                     </div>
-                                </div>
-                            </article>
+                                </article>
+                            </a>
                         </div>
                     </div>
                 <?php endforeach; ?>
