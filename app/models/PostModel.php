@@ -17,8 +17,8 @@ class PostModel extends Model
             'diaDiemGiaoDich' => $form['diaDiemGiaoDich'] !== '' ? $form['diaDiemGiaoDich'] : null,
             'trangThai' => 'cho_duyet',
             'maND' => $maND,
-            'maMon' => (int)$form['maMon'],
-            'maDanhMuc' => (int)$form['maDanhMuc'],
+            'maMon' => $form['maMon'] !== '' ? (int)$form['maMon'] : null,
+            'maDanhMuc' => $form['maDanhMuc'] !== '' ? (int)$form['maDanhMuc'] : null,
         ]);
     }
 
@@ -54,8 +54,8 @@ class PostModel extends Model
                     (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS anhBia,
                     (SELECT COUNT(*) FROM YeuCauTraoDoi y WHERE y.maTin = t.maTin AND y.trangThai = 'cho_phan_hoi') AS soYeuCauCho
              FROM TinDang t
-             JOIN MonHoc m ON m.maMon = t.maMon
-             JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
              WHERE t.maND = ? AND t.trangThai <> 'da_xoa'
              ORDER BY t.ngayDang DESC, t.maTin DESC",
             [$maND]
