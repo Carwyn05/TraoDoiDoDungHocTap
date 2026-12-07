@@ -98,12 +98,17 @@ class HomeController extends Controller
         }
 
         $danhSachAnh = $postModel->anhCuaTin($maTin);
+        $exchangeModel = new ExchangeModel();
+        $yeuCauCuaToi = ($maNDHienTai > 0 && !$laChuTin) ? $exchangeModel->timYeuCauDangMo($maTin, $maNDHienTai) : null;
+        $tinDaChot = $exchangeModel->tinDaCoNguoiChapNhan($maTin);
 
         $this->view('home/detail', [
             'tin' => $tin,
             'danhSachAnh' => $danhSachAnh,
             'laChuTin' => $laChuTin,
             'daDangNhap' => $nguoiDung !== null,
+            'yeuCauCuaToi' => $yeuCauCuaToi,
+            'tinDaChot' => $tinDaChot,
         ]);
     }
 }

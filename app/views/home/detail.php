@@ -129,13 +129,24 @@ $anhChinh = !empty($danhSachAnh[0]['duongDan']) ? base_url($danhSachAnh[0]['duon
                                 <?php endif; ?>
                             </div>
                         <?php elseif ($tin['trangThai'] === 'da_duyet'): ?>
-                            <?php if ($daDangNhap): ?>
-                                <a href="<?= base_url('exchange/request/' . (int)$tin['maTin']) ?>" class="btn btn-ued-yellow w-100 fw-bold py-2">
-                                    <i class="bi bi-arrow-left-right me-1"></i> Gửi yêu cầu trao đổi / nhận đồ
-                                </a>
-                            <?php else: ?>
+                            <?php if (!$daDangNhap): ?>
                                 <a href="<?= base_url('auth/login') ?>" class="btn btn-ued-blue w-100 py-2">
                                     Đăng nhập để gửi yêu cầu trao đổi
+                                </a>
+                            <?php elseif (!empty($yeuCauCuaToi)): ?>
+                                <div class="alert alert-info small mb-2">
+                                    Bạn đã gửi yêu cầu cho tin này (Trạng thái: <strong><?= e($yeuCauCuaToi['trangThai']) ?></strong>).
+                                </div>
+                                <a href="<?= base_url('exchange?tab=gui') ?>" class="btn btn-ued-blue w-100">
+                                    Theo dõi yêu cầu trao đổi
+                                </a>
+                            <?php elseif (!empty($tinDaChot)): ?>
+                                <div class="alert alert-secondary small mb-0">
+                                    Tin đăng này hiện đang trong quá trình giao dịch với một sinh viên khác.
+                                </div>
+                            <?php else: ?>
+                                <a href="<?= base_url('exchange/request/' . (int)$tin['maTin']) ?>" class="btn btn-ued-yellow w-100 fw-bold py-2">
+                                    <i class="bi bi-arrow-left-right me-1"></i> Gửi yêu cầu trao đổi / nhận đồ
                                 </a>
                             <?php endif; ?>
                         <?php endif; ?>
