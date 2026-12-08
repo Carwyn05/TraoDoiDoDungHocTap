@@ -11,11 +11,16 @@ class HomeController extends Controller
         $postModel = new PostModel();
         $categoryModel = new CategoryModel();
 
+        $nguoiDung = current_user();
+        $maNDHienTai = $nguoiDung ? (int)$nguoiDung['maND'] : 0;
+
+        $featuredPosts = $postModel->danhSachNoiBat(7, $maNDHienTai);
+        $posts = $postModel->danhSachDaDuyet(24, $maNDHienTai);
         $posts = $postModel->danhSachDaDuyet(24);
         $categories = $categoryModel->danhSachDanhMuc();
         $thongKe = $postModel->thongKeCongKhai();
 
-        $this->view('home/index', compact('posts', 'categories', 'thongKe'));
+        $this->view('home/index', compact('featuredPosts', 'posts', 'categories', 'thongKe'));
     }
 
     public function search(): void

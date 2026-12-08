@@ -398,4 +398,83 @@ class PostController extends Controller
 
         $this->redirect('/post/mine');
     }
+    public function saved(): void
+    {
+        $this->requireLogin();
+
+        $nguoiDung = current_user();
+        $maND = (int)$nguoiDung['maND'];
+
+        $postModel = new PostModel();
+        $danhSachDaLuu = $postModel->danhSachDaLuu($maND);
+
+        $this->view('post/saved', [
+            'danhSachDaLuu' => $danhSachDaLuu,
+        ]);
+    }
+
+    public function toggleSave(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['ok' => false, 'message' => 'Phương thức không được hỗ trợ.']);
+            return;
+        }
+
+        $token = (string)($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'message' => 'Phiên làm việc không hợp lệ.']);
+            return;
+        }
+
+        $nguoiDung = current_user();
+        if (!$nguoiDung || empty($nguoiDung['maND'])) {
+            http_response_code(401);
+            echo json_encode([
+                'ok' => false,
+                'requireLogin' => true,
+                'loginUrl' => BASE_URL . '/auth/login',
+                'message' => 'Vui lòng đăng nhập để lưu tin.',
+            ]);
+            return;
+        }
+
+        if ((int)($nguoiDung['daThietLapHoSo'] ?? 0) === 0) {
+            http_response_code(403);
+            echo json_encode([
+                'ok' => false,
+                'profileUrl' => BASE_URL . '/profile/setup',
+                'message' => 'Vui lòng hoàn thiện hồ sơ trước khi lưu tin.',
+            ]);
+            return;
+        }
+
+        $rawMaTin = trim((string)($_POST['ma_tin'] ?? ''));
+        $maTin = ctype_digit($rawMaTin) ? (int)$rawMaTin : 0;
+        if ($maTin <= 0) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'message' => 'Tin đăng không hợp lệ.']);
+            return;
+        }
+
+        $postModel = new PostModel();
+        $tin = $postModel->timChiTietCongKhai($maTin);
+        if (!$tin || $tin['trangThai'] !== 'da_duyet') {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'Tin đăng không tồn tại hoặc không khả dụng.']);
+            return;
+        }
+
+        $ketQua = $postModel->toggleLuuTin((int)$nguoiDung['maND'], $maTin);
+
+        echo json_encode([
+            'ok' => true,
+            'maTin' => $maTin,
+            'daLuu' => $ketQua['daLuu'],
+            'soLuotLuu' => $ketQua['soLuotLuu'],
+        ]);
+    }
 }

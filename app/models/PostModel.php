@@ -156,24 +156,41 @@ class PostModel extends Model
 
         return $daXoa;
     }
-    public function danhSachDaDuyet(int $gioiHan = 20): array
-    {
-        $gioiHan = max(1, min(100, $gioiHan));
-        return $this->fetchAll(
-            "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
-                    t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc,
-                    d.tenDanhMuc, m.tenMon, u.hoTen,
-                    (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
-             FROM TinDang t
-             JOIN NguoiDung u ON u.maND = t.maND
-             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
-             LEFT JOIN MonHoc m ON m.maMon = t.maMon
-             WHERE t.trangThai = 'da_duyet'
-             ORDER BY t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
-             LIMIT $gioiHan"
-        );
+    public function danhSachDaDuyet(int $gioiHan = 20, int $maNDHienTai = 0): array
+{
+    $gioiHan = max(1, min(100, $gioiHan));
+    $params = [];
+    $selectDaLuu = "0 AS daLuu";
+    $joinMe = "";
+
+    if ($maNDHienTai > 0) {
+        $selectDaLuu = "CASE WHEN tl_me.maND IS NOT NULL THEN 1 ELSE 0 END AS daLuu";
+        $joinMe = "LEFT JOIN tinluu tl_me ON tl_me.maTin = t.maTin AND tl_me.maND = ?";
+        $params[] = $maNDHienTai;
     }
 
+    return $this->fetchAll(
+        "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
+                d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                COUNT(tl.maND) AS soLuotLuu,
+                $selectDaLuu,
+                (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
+         FROM TinDang t
+         JOIN NguoiDung u ON u.maND = t.maND
+         LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+         LEFT JOIN MonHoc m ON m.maMon = t.maMon
+         LEFT JOIN tinluu tl ON tl.maTin = t.maTin
+         $joinMe
+         WHERE t.trangThai = 'da_duyet'
+         GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                  t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
+                  d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi
+         ORDER BY t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
+         LIMIT $gioiHan",
+        $params
+    );
+}
     public function thongKeCongKhai(): array
     {
         $tin = $this->fetchOne("SELECT COUNT(*) AS tong FROM TinDang WHERE trangThai = 'da_duyet'");
@@ -295,6 +312,97 @@ class PostModel extends Model
              ORDER BY $sapXepSql
              LIMIT $gioiHan OFFSET $viTri",
             $params
+        );
+    }
+    public function toggleLuuTin(int $maND, int $maTin): array
+    {
+        $daTonTai = $this->fetchOne(
+            "SELECT 1 FROM tinluu WHERE maND = ? AND maTin = ? LIMIT 1",
+            [$maND, $maTin]
+        );
+
+        if ($daTonTai) {
+            $this->execute(
+                "DELETE FROM tinluu WHERE maND = ? AND maTin = ?",
+                [$maND, $maTin]
+            );
+            $daLuu = false;
+        } else {
+            $this->execute(
+                "INSERT INTO tinluu (maND, maTin) VALUES (?, ?)",
+                [$maND, $maTin]
+            );
+            $daLuu = true;
+        }
+
+        $dongDem = $this->fetchOne(
+            "SELECT COUNT(*) AS tong FROM tinluu WHERE maTin = ?",
+            [$maTin]
+        );
+
+        return [
+            'daLuu' => $daLuu,
+            'soLuotLuu' => (int)($dongDem['tong'] ?? 0),
+        ];
+    }
+
+    public function danhSachNoiBat(int $gioiHan = 7, int $maNDHienTai = 0): array
+    {
+        $gioiHan = max(1, min(7, $gioiHan));
+        $params = [];
+        $selectDaLuu = "0 AS daLuu";
+
+        if ($maNDHienTai > 0) {
+            $selectDaLuu = "CASE WHEN tl_me.maND IS NOT NULL THEN 1 ELSE 0 END AS daLuu";
+        }
+
+        $joinMe = "";
+        if ($maNDHienTai > 0) {
+            $joinMe = "LEFT JOIN tinluu tl_me ON tl_me.maTin = t.maTin AND tl_me.maND = ?";
+            $params[] = $maNDHienTai;
+        }
+
+        return $this->fetchAll(
+            "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                    t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
+                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                    COUNT(tl.maND) AS soLuotLuu,
+                    $selectDaLuu,
+                    (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
+             FROM TinDang t
+             JOIN NguoiDung u ON u.maND = t.maND
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             LEFT JOIN tinluu tl ON tl.maTin = t.maTin
+             $joinMe
+             WHERE t.trangThai = 'da_duyet'
+             GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                      t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
+                      d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi
+             ORDER BY soLuotLuu DESC, t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
+             LIMIT $gioiHan",
+            $params
+        );
+    }
+
+    public function danhSachDaLuu(int $maND): array
+    {
+        return $this->fetchAll(
+            "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
+                    t.diaDiemGiaoDich, t.trangThai, t.ngayDang,
+                    tl.ngayLuu,
+                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                    1 AS daLuu,
+                    (SELECT COUNT(*) FROM tinluu tl2 WHERE tl2.maTin = t.maTin) AS soLuotLuu,
+                    (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
+             FROM tinluu tl
+             JOIN TinDang t ON t.maTin = tl.maTin
+             JOIN NguoiDung u ON u.maND = t.maND
+             LEFT JOIN DanhMucVatPham d ON d.maDanhMuc = t.maDanhMuc
+             LEFT JOIN MonHoc m ON m.maMon = t.maMon
+             WHERE tl.maND = ? AND t.trangThai <> 'da_xoa'
+             ORDER BY tl.ngayLuu DESC, t.maTin DESC",
+            [$maND]
         );
     }
 }

@@ -1,6 +1,12 @@
 /app/config/config.php
 /public/uploads/*
 !/public/uploads/.gitkeep
+!/public/uploads/.htaccess
 /backups/*
 !/backups/.gitkeep
+!/backups/.htaccess
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
