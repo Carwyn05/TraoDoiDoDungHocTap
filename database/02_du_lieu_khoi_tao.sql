@@ -1,7 +1,5 @@
-
-USE TestDB;
+USE railway;
 SET NAMES utf8mb4;
-
 
 INSERT IGNORE INTO VaiTro (tenVaiTro, nhan, moTa, laHeThong) VALUES
  ('sinh_vien',    'Sinh viên / Người dùng', 'Đăng nhập Google, quản lý hồ sơ, đăng tin, tìm kiếm, gửi/nhận yêu cầu trao đổi.', 1),

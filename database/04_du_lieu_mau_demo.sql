@@ -1,5 +1,4 @@
-
-USE TestDB ;
+USE railway;
 SET NAMES utf8mb4;
 
 SET @admin = (SELECT maND FROM NguoiDung WHERE email = 'admin@example.com');
