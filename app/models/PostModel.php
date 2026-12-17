@@ -160,7 +160,8 @@ class PostModel extends Model
     {
         $gioiHan = max(1, min(100, $gioiHan));
         $params = [];
-        $selectDaLuu = "0 AS daLuu";        $joinMe = "";
+        $selectDaLuu = "0 AS daLuu";
+        $joinMe = "";
 
         if ($maNDHienTai > 0) {
             $selectDaLuu = "MAX(CASE WHEN tl_me.maND IS NOT NULL THEN 1 ELSE 0 END) AS daLuu";
@@ -171,7 +172,7 @@ class PostModel extends Model
         return $this->fetchAll(
             "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                     t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
-                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien,
                     COUNT(tl.maND) AS soLuotLuu,
                     $selectDaLuu,
                     (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
@@ -184,13 +185,13 @@ class PostModel extends Model
              WHERE t.trangThai = 'da_duyet'
              GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                       t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
-                      d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi
+                      d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien
              ORDER BY t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
              LIMIT $gioiHan",
             $params
         );
     }
-    public function thongKeCongKhai(): array
+        public function thongKeCongKhai(): array
     {
         $tin = $this->fetchOne("SELECT COUNT(*) AS tong FROM TinDang WHERE trangThai = 'da_duyet'");
         $nd = $this->fetchOne("SELECT COUNT(*) AS tong FROM NguoiDung WHERE trangThai = 'hoat_dong'");
@@ -350,12 +351,10 @@ class PostModel extends Model
         $gioiHan = max(1, min(7, $gioiHan));
         $params = [];
         $selectDaLuu = "0 AS daLuu";
-
-        
         $joinMe = "";
 
-
-        if ($maNDHienTai > 0) {            $selectDaLuu = "MAX(CASE WHEN tl_me.maND IS NOT NULL THEN 1 ELSE 0 END) AS daLuu";
+        if ($maNDHienTai > 0) {
+            $selectDaLuu = "MAX(CASE WHEN tl_me.maND IS NOT NULL THEN 1 ELSE 0 END) AS daLuu";
             $joinMe = "LEFT JOIN tinluu tl_me ON tl_me.maTin = t.maTin AND tl_me.maND = ?";
             $params[] = $maNDHienTai;
         }
@@ -363,7 +362,7 @@ class PostModel extends Model
         return $this->fetchAll(
             "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                     t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
-                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien,
                     COUNT(tl.maND) AS soLuotLuu,
                     $selectDaLuu,
                     (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan
@@ -376,20 +375,19 @@ class PostModel extends Model
              WHERE t.trangThai = 'da_duyet'
              GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                       t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
-                      d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi
+                      d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien
              ORDER BY soLuotLuu DESC, t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
              LIMIT $gioiHan",
             $params
         );
-
-    }           
+    }
     public function danhSachDaLuu(int $maND): array
     {
         return $this->fetchAll(
             "SELECT t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                     t.diaDiemGiaoDich, t.trangThai, t.ngayDang,
                     tl.ngayLuu,
-                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi,
+                    d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien,
                     1 AS daLuu,
                     (SELECT COUNT(*) FROM tinluu tl2 WHERE tl2.maTin = t.maTin) AS soLuotLuu,
                     (SELECT a.duongDan FROM AnhTin a WHERE a.maTin = t.maTin ORDER BY a.laAnhBia DESC, a.thuTu ASC, a.maAnh ASC LIMIT 1) AS duongDan

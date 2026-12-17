@@ -149,4 +149,45 @@ class ExchangeModel extends Model
             [$maTin, $maNguoiMua, $maNguoiBan, $soTien, $phuongThucTT, $maYC]
         );
     }
+    public function demBadgeYeuCau(int $maND, bool $coQuyenNhan = true, bool $coQuyenGui = true): array
+    {
+        if ($maND <= 0 || (!$coQuyenNhan && !$coQuyenGui)) {
+            return [
+                'nhanChoXuLy' => 0,
+                'guiChapNhan' => 0,
+            ];
+        }
+
+        $nhanChoXuLy = 0;
+        $guiChapNhan = 0;
+
+        if ($coQuyenNhan) {
+            $dongNhan = $this->fetchOne(
+                "SELECT COUNT(*) AS tong
+                 FROM YeuCauTraoDoi yc
+                 JOIN TinDang t ON t.maTin = yc.maTin
+                 WHERE t.maND = ?
+                   AND t.trangThai <> 'da_xoa'
+                   AND yc.trangThai = 'cho_phan_hoi'",
+                [$maND]
+            );
+            $nhanChoXuLy = (int)($dongNhan['tong'] ?? 0);
+        }
+
+        if ($coQuyenGui) {
+            $dongGui = $this->fetchOne(
+                "SELECT COUNT(*) AS tong
+                 FROM YeuCauTraoDoi yc
+                 WHERE yc.maNguoiGui = ?
+                   AND yc.trangThai = 'chap_nhan'",
+                [$maND]
+            );
+            $guiChapNhan = (int)($dongGui['tong'] ?? 0);
+        }
+
+        return [
+            'nhanChoXuLy' => $nhanChoXuLy,
+            'guiChapNhan' => $guiChapNhan,
+        ];
+    }
 }

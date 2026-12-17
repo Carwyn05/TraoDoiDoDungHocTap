@@ -4,7 +4,6 @@ $csrfToken = Controller::csrfToken();
 $featuredList = array_slice($featuredPosts ?? [], 0, 7);
 $postList = $posts ?? [];
 $categoryList = $categories ?? [];
-$stats = $thongKe ?? ['tongTin' => 0, 'tongNguoiDung' => 0, 'tongGiaoDich' => 0];
 
 $formatPrice = static function (?string $hinhThuc, $gia): string {
     if ($hinhThuc === 'tang') {
@@ -47,6 +46,21 @@ $buildImgUrl = static function (?string $duongDan) use ($defaultSvg): string {
     return $defaultSvg;
 };
 
+$buildAvatarUrl = static function (?string $duongDan): string {
+    $raw = trim((string)$duongDan);
+    if ($raw === '') {
+        return '';
+    }
+    if (preg_match('#^https?://#i', $raw)) {
+        return $raw;
+    }
+    $clean = ltrim($raw, '/');
+    $clean = preg_replace('#^public/#i', '', $clean);
+    return str_starts_with($clean, 'uploads/')
+        ? BASE_URL . '/' . $clean
+        : BASE_URL . '/uploads/' . $clean;
+};
+
 $getInitials = static function (?string $name): string {
     $name = trim((string)$name);
     if ($name === '') {
@@ -74,19 +88,122 @@ require_once dirname(__DIR__) . '/layouts/header.php';
         box-shadow: 0 12px 28px rgba(0, 62, 112, 0.1);
     }
 
+    /* Thẻ nổi bật full ảnh toàn bộ khung */
     .ued-spotlight-box {
-        background: linear-gradient(145deg, rgba(0, 91, 159, 0.94) 0%, rgba(0, 62, 112, 0.97) 100%);
+        background: linear-gradient(145deg, rgba(0, 91, 159, 0.96) 0%, rgba(0, 62, 112, 0.99) 100%);
         color: #ffffff;
         border-radius: 20px;
-        padding: 1.75rem 1.85rem 2.2rem;
-        min-height: 315px;
+        height: 410px;
         box-shadow: 0 20px 42px rgba(0, 62, 112, 0.24);
         border-top: 4px solid var(--ued-yellow);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .ued-spotlight-full-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        display: block;
+    }
+
+    .ued-spotlight-full-bg img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+
+    .ued-spotlight-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+            180deg,
+            rgba(0, 38, 72, 0.22) 0%,
+            rgba(0, 48, 90, 0.18) 38%,
+            rgba(0, 46, 86, 0.82) 72%,
+            rgba(0, 34, 64, 0.96) 100%
+        );
+        pointer-events: none;
+    }
+
+    .ued-spotlight-content {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        padding: 0.85rem 1rem 1rem;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        position: relative;
+    }
+
+    .ued-spotlight-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .ued-spotlight-category-pill {
+        background: rgba(0, 34, 64, 0.72);
+        backdrop-filter: blur(6px);
+        color: #ffffff;
+        font-size: 0.76rem;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 0.24rem 0.7rem;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .ued-spotlight-avatar-wrap {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
         overflow: hidden;
+        flex-shrink: 0;
+        border: 2px solid rgba(255, 255, 255, 0.9);
+        background: #1d6fa5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+
+    .ued-spotlight-avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        display: block;
+    }
+
+    .ued-card-avatar-wrap {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #1d6fa5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.65rem;
+    }
+
+    .ued-card-avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        display: block;
     }
 
     .ued-spotlight-gold-badge {
@@ -99,12 +216,14 @@ require_once dirname(__DIR__) . '/layouts/header.php';
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     }
 
     .ued-like-pill {
-        background: rgba(255, 255, 255, 0.16);
+        background: rgba(0, 34, 64, 0.65);
+        backdrop-filter: blur(6px);
         color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.3);
         border-radius: 999px;
         padding: 0.24rem 0.68rem;
         font-size: 0.8rem;
@@ -140,24 +259,6 @@ require_once dirname(__DIR__) . '/layouts/header.php';
     .ued-carousel-arrow:hover {
         background: var(--ued-blue);
         color: #ffffff;
-    }
-
-    .ued-floating-campus-note {
-        position: relative;
-        z-index: 5;
-        margin-top: -1.5rem;
-        margin-left: 1rem;
-        max-width: 280px;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(12px);
-        color: var(--text-primary);
-        border-radius: 15px;
-        padding: 0.8rem 0.95rem;
-        box-shadow: 0 14px 30px rgba(0, 62, 112, 0.15);
-        border-left: 4px solid var(--ued-yellow);
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
     }
 
     .ued-card-save-btn {
@@ -248,40 +349,23 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                     </div>
                 </form>
 
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <a href="<?= base_url('home/search') ?>" class="btn btn-ued-blue">
                         Khám phá tin đăng
                     </a>
-                   
+
                     <a href="<?= base_url('post/saved') ?>" class="btn btn-ued-outline">
                         <i class="bi bi-bookmark-heart me-1 text-danger"></i>Tin đã lưu
                     </a>
                 </div>
-
-                <div class="stats-glass-strip">
-                    <div>
-                        <div class="fw-bold fs-5 lh-1" style="color: var(--ued-blue-dark);"><?= (int)$stats['tongTin'] ?></div>
-                        <div class="small text-secondary mt-1">Tin đang mở</div>
-                    </div>
-                    <div class="vr"></div>
-                    <div>
-                        <div class="fw-bold fs-5 lh-1" style="color: var(--ued-blue-dark);"><?= (int)$stats['tongNguoiDung'] ?></div>
-                        <div class="small text-secondary mt-1">Sinh viên</div>
-                    </div>
-                    <div class="vr"></div>
-                    <div>
-                        <div class="fw-bold fs-5 lh-1" style="color: var(--ued-blue-dark);"><?= (int)$stats['tongGiaoDich'] ?></div>
-                        <div class="small text-secondary mt-1">Đã trao đổi</div>
-                    </div>
-                </div>
             </div>
 
             <div class="col-lg-6">
-                <div class="position-relative pb-3" data-csrf="<?= e($csrfToken) ?>">
+                <div class="position-relative" data-csrf="<?= e($csrfToken) ?>">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="small fw-semibold" style="color: var(--ued-blue-dark);">
                             <i class="bi bi-stars text-warning me-1"></i>
-                            Top tin được yêu thích nhiều nhất (tối đa 7 tin)
+                            Top tin được yêu thích nhiều nhất
                         </span>
                         <div class="d-flex align-items-center gap-2">
                             <button type="button" class="ued-carousel-arrow" data-bs-target="#featuredCarousel" data-bs-slide="prev" aria-label="Tin nổi bật trước">
@@ -304,16 +388,27 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                                     $nguoiDang = (string)($item['tenHienThi'] ?: $item['hoTen'] ?: 'Sinh viên UED');
                                     $nhanTheLoai = (string)($item['tenMon'] ?: $item['tenDanhMuc'] ?: 'Học liệu UED');
                                     $diaDiem = (string)($item['diaDiemGiaoDich'] ?: 'Khuôn viên UED');
-                                    $moTaNgan = mb_strimwidth(strip_tags((string)($item['moTa'] ?? '')), 0, 105, '...', 'UTF-8');
+                                    $moTaNgan = mb_strimwidth(strip_tags((string)($item['moTa'] ?? '')), 0, 85, '...', 'UTF-8');
+                                    $anhTinUrl = $buildImgUrl($item['duongDan'] ?? null);
+                                    $avatarUrl = $buildAvatarUrl($item['anhDaiDien'] ?? null);
                                     ?>
                                     <div class="carousel-item <?= $idx === 0 ? 'active' : '' ?>">
                                         <div class="ued-spotlight-box">
-                                            <div>
-                                                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                                            <a href="<?= base_url('home/detail/' . $maTin) ?>"
+                                               class="ued-spotlight-full-bg"
+                                               aria-label="<?= e((string)$item['tieuDe']) ?>">
+                                                <img src="<?= e($anhTinUrl) ?>"
+                                                     alt="<?= e((string)$item['tieuDe']) ?>"
+                                                     onerror="this.onerror=null;this.src='<?= $defaultSvg ?>';">
+                                            </a>
+
+                                            <div class="ued-spotlight-scrim"></div>
+
+                                            <div class="ued-spotlight-content">
+                                                <div class="ued-spotlight-top-bar">
                                                     <div class="d-flex align-items-center gap-2">
                                                         <span class="ued-spotlight-gold-badge">
                                                             <i class="bi bi-lightning-charge-fill"></i>
-                                                            Nổi bật #<?= $idx + 1 ?>
                                                         </span>
                                                         <button type="button"
                                                                 class="ued-like-pill js-toggle-save <?= $daLuu ? 'is-saved' : '' ?>"
@@ -324,38 +419,48 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                                                             <span class="js-save-count"><?= $soLuotLuu ?></span>
                                                         </button>
                                                     </div>
-                                                    <span class="small fw-medium" style="color: rgba(255,255,255,0.78);">
+                                                    <span class="ued-spotlight-category-pill">
                                                         <?= e($nhanTheLoai) ?>
                                                     </span>
                                                 </div>
 
-                                                <h2 class="h4 fw-bold mb-2 text-white">
-                                                    <a href="<?= base_url('home/detail/' . $maTin) ?>" class="text-white text-decoration-none">
-                                                        <?= e((string)$item['tieuDe']) ?>
-                                                    </a>
-                                                </h2>
+                                                <div class="pt-3">
+                                                    <h2 class="h5 fw-bold mb-1 text-white">
+                                                        <a href="<?= base_url('home/detail/' . $maTin) ?>" class="text-white text-decoration-none">
+                                                            <?= e((string)$item['tieuDe']) ?>
+                                                        </a>
+                                                    </h2>
 
-                                                <p class="small mb-0" style="color: rgba(255,255,255,0.84);">
-                                                    <?= e($moTaNgan !== '' ? $moTaNgan : 'Học liệu còn tốt, sẵn sàng trao đổi trực tiếp tại trường.') ?>
-                                                </p>
-                                            </div>
+                                                    <p class="small mb-2 text-truncate" style="color: rgba(255,255,255,0.86);">
+                                                        <?= e($moTaNgan !== '' ? $moTaNgan : 'Học liệu còn tốt, sẵn sàng trao đổi trực tiếp tại trường.') ?>
+                                                    </p>
 
-                                            <div class="pt-3 mt-3 border-top border-white border-opacity-15 d-flex align-items-center justify-content-between gap-3">
-                                                <div class="d-flex align-items-center gap-2 min-w-0">
-                                                    <span class="avatar-circle">
-                                                        <?= e($getInitials($nguoiDang)) ?>
-                                                    </span>
-                                                    <div class="text-truncate">
-                                                        <div class="fw-semibold small text-truncate"><?= e($nguoiDang) ?></div>
-                                                        <div class="small text-truncate" style="color: rgba(255,255,255,0.72);">
-                                                            Giao nhận: <?= e($diaDiem) ?>
+                                                    <div class="pt-2 border-top border-white border-opacity-20 d-flex align-items-center justify-content-between gap-2">
+                                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                                            <div class="ued-spotlight-avatar-wrap">
+                                                                <?php if ($avatarUrl !== ''): ?>
+                                                                    <img src="<?= e($avatarUrl) ?>"
+                                                                         alt="<?= e($nguoiDang) ?>"
+                                                                         referrerpolicy="no-referrer"
+                                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                                                                    <span style="display:none;"><?= e($getInitials($nguoiDang)) ?></span>
+                                                                <?php else: ?>
+                                                                    <span><?= e($getInitials($nguoiDang)) ?></span>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                            <div class="text-truncate">
+                                                                <div class="fw-semibold small text-truncate"><?= e($nguoiDang) ?></div>
+                                                                <div class="small text-truncate" style="color: rgba(255,255,255,0.78);">
+                                                                    Giao nhận: <?= e($diaDiem) ?>
+                                                                </div>
+                                                            </div>
                                                         </div>
+
+                                                        <a href="<?= base_url('home/detail/' . $maTin) ?>" class="btn btn-ued-yellow py-1 px-3 text-decoration-none flex-shrink-0">
+                                                            <?= e($formatPrice($item['hinhThuc'] ?? null, $item['gia'] ?? 0)) ?>
+                                                        </a>
                                                     </div>
                                                 </div>
-
-                                                <a href="<?= base_url('home/detail/' . $maTin) ?>" class="btn btn-ued-yellow py-2 px-3 text-decoration-none flex-shrink-0">
-                                                    <?= e($formatPrice($item['hinhThuc'] ?? null, $item['gia'] ?? 0)) ?>
-                                                </a>
                                             </div>
                                         </div>
                                     </div>
@@ -378,8 +483,8 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                         </div>
                     <?php else: ?>
                         <div class="ued-spotlight-box">
-                            <div>
-                                <span class="ued-spotlight-gold-badge mb-3">Gợi ý nổi bật</span>
+                            <div class="ued-spotlight-content justify-content-start pt-4">
+                                <span class="ued-spotlight-gold-badge mb-3 align-self-start">Gợi ý nổi bật</span>
                                 <h2 class="h4 fw-bold text-white mb-2">Chưa có tin nổi bật nào</h2>
                                 <p class="small mb-0" style="color: rgba(255,255,255,0.82);">
                                     Hãy đăng tin và bấm yêu thích các tin đăng để danh sách nổi bật tự động cập nhật.
@@ -387,16 +492,6 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                             </div>
                         </div>
                     <?php endif; ?>
-
-                    <div class="ued-floating-campus-note">
-                        <div class="brand-badge" style="width: 38px; height: 38px; border-radius: 10px;">
-                            <i class="bi bi-arrow-left-right"></i>
-                        </div>
-                        <div>
-                            <div class="fw-bold small">Giao nhận trực tiếp</div>
-                            <div class="small text-secondary lh-sm">Hẹn trao đổi ngay tại khuôn viên UED</div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -447,6 +542,8 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                     $badge = $formatBadge($post['hinhThuc'] ?? null);
                     $daLuu = !empty($post['daLuu']);
                     $soLuotLuu = (int)($post['soLuotLuu'] ?? 0);
+                    $nguoiDangTin = (string)($post['tenHienThi'] ?: $post['hoTen'] ?: 'Sinh viên UED');
+                    $avatarTinUrl = $buildAvatarUrl($post['anhDaiDien'] ?? null);
                     ?>
                     <div class="col item-col" data-category="<?= (int)($post['maDanhMuc'] ?? 0) ?>">
                         <div class="card-3d-wrapper">
@@ -497,8 +594,19 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                                         <span class="fw-bold small" style="color: var(--ued-blue-dark);">
                                             <?= e($formatPrice($post['hinhThuc'] ?? null, $post['gia'] ?? 0)) ?>
                                         </span>
-                                        <span class="small text-secondary text-truncate" style="max-width: 115px;">
-                                            <?= e((string)($post['hoTen'] ?? '')) ?>
+                                        <span class="d-inline-flex align-items-center gap-1 small text-secondary text-truncate" style="max-width: 125px;">
+                                            <span class="ued-card-avatar-wrap">
+                                                <?php if ($avatarTinUrl !== ''): ?>
+                                                    <img src="<?= e($avatarTinUrl) ?>"
+                                                         alt="<?= e($nguoiDangTin) ?>"
+                                                         referrerpolicy="no-referrer"
+                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                                                    <span style="display:none;"><?= e($getInitials($nguoiDangTin)) ?></span>
+                                                <?php else: ?>
+                                                    <span><?= e($getInitials($nguoiDangTin)) ?></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="text-truncate"><?= e($nguoiDangTin) ?></span>
                                         </span>
                                     </div>
                                 </div>

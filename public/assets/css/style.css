@@ -391,35 +391,47 @@ body {
     background: linear-gradient(180deg, rgba(0, 91, 159, 0.96) 0%, rgba(0, 62, 112, 0.99) 100%);
     backdrop-filter: blur(12px);
     color: rgba(255, 255, 255, 0.9);
-    border-top: 5px solid var(--ued-yellow);
-    padding-top: 3.5rem;
-    margin-top: 5rem;
+    border-top: 3px solid var(--ued-yellow);
+    padding-top: 0.85rem;
+    margin-top: 1.25rem;
 }
 
-.footer-ued h6 {
-    color: var(--ued-yellow);
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    font-size: 0.85rem;
+.footer-ued .brand-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: 0.7rem;
+}
+
+.footer-meta {
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.35;
+}
+
+.footer-compact-links {
+    font-size: 0.78rem;
+}
+
+.footer-spot {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.75);
 }
 
 .footer-link {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.88);
     text-decoration: none;
-    font-size: 0.9rem;
-    transition: all 0.2s ease;
+    transition: color 0.15s ease;
 }
 
 .footer-link:hover {
     color: var(--ued-yellow);
-    padding-left: 4px;
 }
 
 .footer-bottom-bar {
     background-color: var(--copyright-dark);
     color: rgba(255, 255, 255, 0.8);
-    padding: 1rem 0;
-    margin-top: 3rem;
-    font-size: 0.85rem;
+    padding: 0.45rem 0;
+    margin-top: 0.75rem;
+    font-size: 0.74rem;
 }

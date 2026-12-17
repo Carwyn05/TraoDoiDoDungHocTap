@@ -7,11 +7,31 @@ $tenNguoiDung = $user ? trim((string)($user['tenHienThi'] ?? '')) : '';
 if ($user && $tenNguoiDung === '') {
     $tenNguoiDung = (string)($user['hoTen'] ?? 'Sinh viên');
 }
+
+$avatarUrl = '';
+if ($user) {
+    $rawAvatar = trim((string)($user['anhDaiDien'] ?? ''));
+    if ($rawAvatar !== '') {
+        if (preg_match('#^https?://#i', $rawAvatar)) {
+            $avatarUrl = $rawAvatar;
+        } else {
+            $clean = ltrim($rawAvatar, '/');
+            $clean = preg_replace('#^public/#i', '', $clean);
+            $avatarUrl = str_starts_with($clean, 'uploads/')
+                ? base_url($clean)
+                : base_url('uploads/' . $clean);
+        }
+    }
+}
+
 $coQuyen = fn(string $quyen): bool => $user !== null && Controller::hasPermission($quyen);
 $thongBaoLoi = $_SESSION['flash_error'] ?? null;
 $thongBaoThanhCong = $_SESSION['flash_success'] ?? null;
 unset($_SESSION['flash_error'], $_SESSION['flash_success']);
 $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
+
+$ycNhanDo = (int)($soYcNhanChoXuLy ?? 0);
+$ycGuiXanh = (int)($soYcGuiChapNhan ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -40,23 +60,23 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
             </button>
 
             <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-ued <?= $currentPath === $homePath ? 'active' : '' ?>" href="<?= base_url() ?>">Trang chủ</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Giáo trình')) ?>">Giáo trình &amp; Sách</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-ued" href="<?= base_url('home/search?q=' . urlencode('Thiết bị')) ?>">Thiết bị Thực hành</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-ued" href="<?= base_url('exchange') ?>">Yêu cầu Trao đổi</a>
-                    </li>
-                </ul>
-
-                <div class="d-flex align-items-center gap-2">
+                <div class="ms-auto d-flex align-items-center gap-2">
                     <?php if ($user): ?>
+                        <a href="<?= base_url('exchange') ?>" class="btn btn-ued-outline btn-sm d-flex align-items-center gap-1 px-3 py-2">
+                            <i class="bi bi-arrow-left-right"></i>
+                            <span>Yêu cầu trao đổi</span>
+                            <?php if ($ycNhanDo > 0): ?>
+                                <span class="badge rounded-pill bg-danger" title="Yêu cầu nhận được đang chờ xử lý">
+                                    <?= $ycNhanDo ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($ycGuiXanh > 0): ?>
+                                <span class="badge rounded-pill bg-success" title="Yêu cầu đã gửi được chấp nhận">
+                                    <?= $ycGuiXanh ?>
+                                </span>
+                            <?php endif; ?>
+                        </a>
+
                         <?php if ($coQuyen('tin.dang')): ?>
                             <a href="<?= base_url('post/create') ?>" class="btn btn-ued-yellow btn-sm d-flex align-items-center gap-1 px-3 py-2">
                                 <i class="bi bi-plus-lg"></i> Đăng tin
@@ -64,7 +84,17 @@ $tieuDeTrang = $pageTitle ?? ($tieuDe ?? $tenWeb);
                         <?php endif; ?>
                         <div class="dropdown">
                             <button class="btn btn-ued-outline btn-sm dropdown-toggle d-flex align-items-center gap-2 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span class="avatar-circle" style="width: 24px; height: 24px;"><?= e(get_initials($tenNguoiDung)) ?></span>
+                                <?php if ($avatarUrl !== ''): ?>
+                                    <img src="<?= e($avatarUrl) ?>"
+                                         alt="<?= e($tenNguoiDung) ?>"
+                                         class="rounded-circle object-fit-cover flex-shrink-0"
+                                         style="width: 24px; height: 24px;"
+                                         referrerpolicy="no-referrer"
+                                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');">
+                                    <span class="avatar-circle d-none" style="width: 24px; height: 24px;"><?= e(get_initials($tenNguoiDung)) ?></span>
+                                <?php else: ?>
+                                    <span class="avatar-circle" style="width: 24px; height: 24px;"><?= e(get_initials($tenNguoiDung)) ?></span>
+                                <?php endif; ?>
                                 <span><?= e($tenNguoiDung) ?></span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 mt-2">

@@ -126,14 +126,14 @@ class AuthController extends Controller
             $_SESSION['flash_error'] = 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.';
             $this->redirect('/auth/login');
         }
-
-        session_regenerate_id(true);
+session_regenerate_id(true);
         unset($_SESSION['csrf_token']);
         $_SESSION['user'] = [
             'maND' => (int)$user['maND'],
             'email' => $user['email'],
             'hoTen' => $user['hoTen'],
             'tenHienThi' => $user['tenHienThi'],
+            'anhDaiDien' => $user['anhDaiDien'] ?? null,
             'vaiTro' => $user['vaiTro'],
             'trangThai' => $user['trangThai'],
             'daThietLapHoSo' => (int)$user['daThietLapHoSo'],

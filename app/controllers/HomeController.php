@@ -10,17 +10,35 @@ class HomeController extends Controller
     {
         $postModel = new PostModel();
         $categoryModel = new CategoryModel();
+        $exchangeModel = new ExchangeModel();
 
         $nguoiDung = current_user();
         $maNDHienTai = $nguoiDung ? (int)$nguoiDung['maND'] : 0;
 
         $featuredPosts = $postModel->danhSachNoiBat(7, $maNDHienTai);
         $posts = $postModel->danhSachDaDuyet(24, $maNDHienTai);
-        $posts = $postModel->danhSachDaDuyet(24);
         $categories = $categoryModel->danhSachDanhMuc();
         $thongKe = $postModel->thongKeCongKhai();
 
-        $this->view('home/index', compact('featuredPosts', 'posts', 'categories', 'thongKe'));
+        $badgeCounts = $maNDHienTai > 0
+            ? $exchangeModel->demBadgeYeuCau(
+                $maNDHienTai,
+                Controller::hasPermission('trao_doi.xu_ly_yeu_cau'),
+                Controller::hasPermission('trao_doi.theo_doi')
+            )
+            : ['nhanChoXuLy' => 0, 'guiChapNhan' => 0];
+
+        $soYcNhanChoXuLy = $badgeCounts['nhanChoXuLy'];
+        $soYcGuiChapNhan = $badgeCounts['guiChapNhan'];
+
+        $this->view('home/index', compact(
+            'featuredPosts',
+            'posts',
+            'categories',
+            'thongKe',
+            'soYcNhanChoXuLy',
+            'soYcGuiChapNhan'
+        ));
     }
 
     public function search(): void

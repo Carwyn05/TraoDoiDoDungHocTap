@@ -22,22 +22,80 @@ $formatStatus = static function (?string $trangThai): array {
     };
 };
 
-$buildImgUrl = static function (?string $duongDan): string {
+$defaultSvg = 'data:image/svg+xml;utf8,' . rawurlencode(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">' .
+    '<rect width="400" height="300" fill="#eef4fb"/>' .
+    '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="16">Chưa có ảnh minh họa</text>' .
+    '</svg>'
+);
+
+$buildImgUrl = static function (?string $duongDan) use ($defaultSvg): string {
     if (!empty($duongDan)) {
         if (preg_match('#^https?://#i', $duongDan)) {
             return $duongDan;
         }
         $clean = ltrim($duongDan, '/');
-        if (str_starts_with($clean, 'public/')) {
+        $clean = preg_replace('#^public/#i', '', $clean);
+        if (str_starts_with($clean, 'uploads/')) {
             return BASE_URL . '/' . $clean;
         }
-        return BASE_URL . '/public/uploads/' . $clean;
+        return BASE_URL . '/uploads/' . $clean;
     }
-    return BASE_URL . '/public/assets/images/default-item.png';
+    return $defaultSvg;
+};
+
+$buildAvatarUrl = static function (?string $duongDan): string {
+    $raw = trim((string)$duongDan);
+    if ($raw === '') {
+        return '';
+    }
+    if (preg_match('#^https?://#i', $raw)) {
+        return $raw;
+    }
+    $clean = ltrim($raw, '/');
+    $clean = preg_replace('#^public/#i', '', $clean);
+    return str_starts_with($clean, 'uploads/')
+        ? BASE_URL . '/' . $clean
+        : BASE_URL . '/uploads/' . $clean;
+};
+
+$getInitials = static function (?string $name): string {
+    $name = trim((string)$name);
+    if ($name === '') {
+        return 'U';
+    }
+    $parts = preg_split('/\s+/u', $name);
+    $last = end($parts) ?: 'U';
+    return mb_strtoupper(mb_substr($last, 0, 1, 'UTF-8'), 'UTF-8');
 };
 
 require_once dirname(__DIR__) . '/layouts/header.php';
 ?>
+
+<style>
+    .ued-saved-avatar-wrap {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #1d6fa5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.6rem;
+    }
+
+    .ued-saved-avatar-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        display: block;
+    }
+</style>
 
 <div class="py-5" style="background: #f4f7fb; min-height: 70vh;" data-csrf="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
     <div class="container">
@@ -72,6 +130,8 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                     <?php
                     $maTin = (int)$item['maTin'];
                     $status = $formatStatus($item['trangThai'] ?? null);
+                    $nguoiDang = (string)($item['tenHienThi'] ?: $item['hoTen'] ?: 'Sinh viên');
+                    $avatarUrl = $buildAvatarUrl($item['anhDaiDien'] ?? null);
                     ?>
                     <div class="col-12 js-saved-item" data-post-id="<?= $maTin ?>">
                         <div class="bg-white border rounded-4 p-3 shadow-sm">
@@ -81,7 +141,7 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                                         <img src="<?= htmlspecialchars($buildImgUrl($item['duongDan'] ?? null), ENT_QUOTES, 'UTF-8') ?>"
                                              alt="<?= htmlspecialchars((string)$item['tieuDe'], ENT_QUOTES, 'UTF-8') ?>"
                                              class="w-100 h-100 object-fit-cover"
-                                             onerror="this.onerror=null;this.src='<?= htmlspecialchars(BASE_URL . '/public/assets/images/default-item.png', ENT_QUOTES, 'UTF-8') ?>';">
+                                             onerror="this.onerror=null;this.src='<?= $defaultSvg ?>';">
                                     </a>
                                 </div>
 
@@ -104,8 +164,22 @@ require_once dirname(__DIR__) . '/layouts/header.php';
                                         </a>
                                     </h2>
 
-                                    <div class="small text-secondary">
-                                        <span>Người đăng: <strong><?= htmlspecialchars((string)($item['tenHienThi'] ?: $item['hoTen'] ?: 'Sinh viên'), ENT_QUOTES, 'UTF-8') ?></strong></span>
+                                    <div class="small text-secondary d-flex flex-wrap align-items-center gap-1">
+                                        <span>Người đăng:</span>
+                                        <span class="d-inline-flex align-items-center gap-1">
+                                            <span class="ued-saved-avatar-wrap">
+                                                <?php if ($avatarUrl !== ''): ?>
+                                                    <img src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                         alt="<?= htmlspecialchars($nguoiDang, ENT_QUOTES, 'UTF-8') ?>"
+                                                         referrerpolicy="no-referrer"
+                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+                                                    <span style="display:none;"><?= htmlspecialchars($getInitials($nguoiDang), ENT_QUOTES, 'UTF-8') ?></span>
+                                                <?php else: ?>
+                                                    <span><?= htmlspecialchars($getInitials($nguoiDang), ENT_QUOTES, 'UTF-8') ?></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <strong><?= htmlspecialchars($nguoiDang, ENT_QUOTES, 'UTF-8') ?></strong>
+                                        </span>
                                         <?php if (!empty($item['diaDiemGiaoDich'])): ?>
                                             <span class="mx-1">•</span>
                                             <span><i class="bi bi-geo-alt"></i> <?= htmlspecialchars((string)$item['diaDiemGiaoDich'], ENT_QUOTES, 'UTF-8') ?></span>
@@ -133,6 +207,6 @@ require_once dirname(__DIR__) . '/layouts/header.php';
     </div>
 </div>
 
-<script src="<?= BASE_URL ?>/public/assets/js/save-post.js"></script>
+<script src="<?= asset_url('js/save-post.js') ?>"></script>
 
 <?php require_once dirname(__DIR__) . '/layouts/footer.php'; ?>
