@@ -91,7 +91,7 @@ class PostController extends Controller
         }
 
         Logger::log('dang_tin', 'Đăng tin mới #' . $maTin . ': ' . $form['tieuDe']);
-        $_SESSION['flash_success'] = 'Đăng tin thành công! Tin của bạn đang chờ quản trị viên duyệt.';
+        $_SESSION['flash_success'] = 'Đăng tin thành công! Tin của bạn đã được hiển thị công khai.';
         $this->redirect('/post/mine');
     }
 
@@ -229,7 +229,7 @@ class PostController extends Controller
         $postModel->capNhat($maTin, $maND, $form);
 
         Logger::log('sua_tin', 'Cập nhật tin #' . $maTin . ': ' . $form['tieuDe']);
-        $_SESSION['flash_success'] = 'Cập nhật tin thành công! Tin đã được chuyển sang trạng thái chờ duyệt.';
+        $_SESSION['flash_success'] = 'Cập nhật tin thành công! Tin đã được duyệt và hiển thị.';
         $this->redirect('/post/mine');
     }
 
@@ -347,6 +347,7 @@ class PostController extends Controller
             'danhSachTinhTrang' => self::TINH_TRANG,
         ], $duLieuBoSung));
     }
+
     public function delete(string $id = ''): void
     {
         $this->requirePermission('tin.xoa_cua_toi');
@@ -398,6 +399,7 @@ class PostController extends Controller
 
         $this->redirect('/post/mine');
     }
+
     public function saved(): void
     {
         $this->requireLogin();

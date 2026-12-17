@@ -15,7 +15,8 @@ class PostModel extends Model
             'gia' => $form['hinhThuc'] === 'ban' ? (int)$form['gia'] : 0,
             'namPhienBan' => $form['namPhienBan'] !== '' ? $form['namPhienBan'] : null,
             'diaDiemGiaoDich' => $form['diaDiemGiaoDich'] !== '' ? $form['diaDiemGiaoDich'] : null,
-            'trangThai' => 'cho_duyet',
+            'trangThai' => 'da_duyet',
+            'ngayKiemDuyet' => date('Y-m-d H:i:s'),
             'maND' => $maND,
             'maMon' => $form['maMon'] !== '' ? (int)$form['maMon'] : null,
             'maDanhMuc' => $form['maDanhMuc'] !== '' ? (int)$form['maDanhMuc'] : null,
@@ -34,7 +35,7 @@ class PostModel extends Model
             "UPDATE TinDang
              SET tieuDe = ?, moTa = ?, tinhTrang = ?, hinhThuc = ?, gia = ?,
                  namPhienBan = ?, diaDiemGiaoDich = ?, maMon = ?, maDanhMuc = ?,
-                 trangThai = 'cho_duyet', lyDoTuChoi = NULL
+                 trangThai = 'da_duyet', ngayKiemDuyet = NOW(), lyDoTuChoi = NULL
              WHERE maTin = ? AND maND = ? AND trangThai <> 'da_xoa'",
             [
                 $form['tieuDe'],
@@ -136,6 +137,7 @@ class PostModel extends Model
             [$maND]
         );
     }
+
     public function xoaMem(int $maTin, int $maND): bool
     {
         $daXoa = $this->execute(
@@ -156,6 +158,7 @@ class PostModel extends Model
 
         return $daXoa;
     }
+
     public function danhSachDaDuyet(int $gioiHan = 20, int $maNDHienTai = 0): array
     {
         $gioiHan = max(1, min(100, $gioiHan));
@@ -186,12 +189,13 @@ class PostModel extends Model
              GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                       t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
                       d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien
-             ORDER BY t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
+             ORDER BY t.ngayDang DESC, t.maTin DESC
              LIMIT $gioiHan",
             $params
         );
     }
-        public function thongKeCongKhai(): array
+
+    public function thongKeCongKhai(): array
     {
         $tin = $this->fetchOne("SELECT COUNT(*) AS tong FROM TinDang WHERE trangThai = 'da_duyet'");
         $nd = $this->fetchOne("SELECT COUNT(*) AS tong FROM NguoiDung WHERE trangThai = 'hoat_dong'");
@@ -204,7 +208,7 @@ class PostModel extends Model
         ];
     }
 
-   public function timChiTietCongKhai(int $maTin): ?array
+    public function timChiTietCongKhai(int $maTin): ?array
     {
         return $this->fetchOne(
             "SELECT t.*, d.tenDanhMuc, m.tenMon, n.tenNganh,
@@ -219,6 +223,7 @@ class PostModel extends Model
             [$maTin]
         );
     }
+
     private function xayDungDieuKienTimKiem(array $boLoc): array
     {
         $where = ["t.trangThai = 'da_duyet'"];
@@ -290,10 +295,10 @@ class PostModel extends Model
         [$dieuKien, $params] = $this->xayDungDieuKienTimKiem($boLoc);
 
         $sapXepSql = match ($boLoc['sapXep']) {
-            'gia_tang' => 't.gia ASC, t.ngayDang DESC',
-            'gia_giam' => 't.gia DESC, t.ngayDang DESC',
-            'cu_nhat' => 't.ngayKiemDuyet ASC, t.ngayDang ASC',
-            default => 't.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC',
+            'gia_tang' => 't.gia ASC, t.ngayDang DESC, t.maTin DESC',
+            'gia_giam' => 't.gia DESC, t.ngayDang DESC, t.maTin DESC',
+            'cu_nhat' => 't.ngayDang ASC, t.maTin ASC',
+            default => 't.ngayDang DESC, t.maTin DESC',
         };
 
         $gioiHan = max(1, min(60, $gioiHan));
@@ -314,6 +319,7 @@ class PostModel extends Model
             $params
         );
     }
+
     public function toggleLuuTin(int $maND, int $maTin): array
     {
         $daTonTai = $this->fetchOne(
@@ -346,7 +352,7 @@ class PostModel extends Model
         ];
     }
 
-   public function danhSachNoiBat(int $gioiHan = 7, int $maNDHienTai = 0): array
+    public function danhSachNoiBat(int $gioiHan = 7, int $maNDHienTai = 0): array
     {
         $gioiHan = max(1, min(7, $gioiHan));
         $params = [];
@@ -376,11 +382,12 @@ class PostModel extends Model
              GROUP BY t.maTin, t.tieuDe, t.moTa, t.tinhTrang, t.hinhThuc, t.gia,
                       t.diaDiemGiaoDich, t.ngayDang, t.maDanhMuc, t.maMon,
                       d.tenDanhMuc, m.tenMon, u.hoTen, u.tenHienThi, u.anhDaiDien
-             ORDER BY soLuotLuu DESC, t.ngayKiemDuyet DESC, t.ngayDang DESC, t.maTin DESC
+             ORDER BY soLuotLuu DESC, t.ngayDang DESC, t.maTin DESC
              LIMIT $gioiHan",
             $params
         );
     }
+
     public function danhSachDaLuu(int $maND): array
     {
         return $this->fetchAll(
