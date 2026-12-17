@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         exif \
         gd \
    && a2enmod rewrite \
-    && a2dismod mpm_event mpm_worker 2>/dev/null || true \
+    && rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
     && a2enmod mpm_prefork \
     && rm -rf /var/lib/apt/lists/*
   
