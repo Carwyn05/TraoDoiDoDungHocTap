@@ -8,26 +8,48 @@ class ExchangeController extends Controller
 
         $nguoiDung = current_user();
         $maND = (int)$nguoiDung['maND'];
-        $tab = ($_GET['tab'] ?? 'nhan') === 'gui' ? 'gui' : 'nhan';
+
+        $rawTab = $_GET['tab'] ?? 'nhan';
+        $tab = in_array($rawTab, ['nhan', 'gui', 'lich_su'], true) ? $rawTab : 'nhan';
 
         $exchangeModel = new ExchangeModel();
-        $danhSachNhan = Controller::hasPermission('trao_doi.xu_ly_yeu_cau')
+        $tatCaNhan = Controller::hasPermission('trao_doi.xu_ly_yeu_cau')
             ? $exchangeModel->danhSachNhanDuoc($maND)
             : [];
-        $danhSachGui = Controller::hasPermission('trao_doi.theo_doi')
+        $tatCaGui = Controller::hasPermission('trao_doi.theo_doi')
             ? $exchangeModel->danhSachDaGui($maND)
             : [];
+
+        $dangMo = ['cho_phan_hoi', 'chap_nhan'];
+        $danhSachNhan = array_values(array_filter(
+            $tatCaNhan,
+            fn($r) => in_array($r['trangThai'], $dangMo, true)
+        ));
+        $danhSachGui = array_values(array_filter(
+            $tatCaGui,
+            fn($r) => in_array($r['trangThai'], $dangMo, true)
+        ));
+
+        $lichSuNhan = array_values(array_filter(
+            $tatCaNhan,
+            fn($r) => !in_array($r['trangThai'], $dangMo, true)
+        ));
+        $lichSuGui = array_values(array_filter(
+            $tatCaGui,
+            fn($r) => !in_array($r['trangThai'], $dangMo, true)
+        ));
 
         $this->view('exchange/index', [
             'tab' => $tab,
             'danhSachNhan' => $danhSachNhan,
             'danhSachGui' => $danhSachGui,
+            'lichSuNhan' => $lichSuNhan,
+            'lichSuGui' => $lichSuGui,
             'coQuyenXuLy' => Controller::hasPermission('trao_doi.xu_ly_yeu_cau'),
             'coQuyenXacNhanGD' => Controller::hasPermission('giao_dich.xac_nhan'),
         ]);
     }
-
-    public function request(string $id = ''): void
+        public function request(string $id = ''): void
     {
         $this->requirePermission('trao_doi.gui_yeu_cau');
 
@@ -66,20 +88,32 @@ class ExchangeController extends Controller
 
         $danhSachAnh = $postModel->anhCuaTin($maTin);
         $noiDung = '';
+        $phuongThucTT = 'tien_mat';
         $loi = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->verifyCsrf();
             $noiDung = trim((string)($_POST['noi_dung'] ?? ''));
+            $rawPTTT = trim((string)($_POST['phuong_thuc_tt'] ?? 'tien_mat'));
+            $phuongThucTT = in_array($rawPTTT, ['tien_mat', 'chuyen_khoan'], true) ? $rawPTTT : 'tien_mat';
 
             if ($noiDung === '') {
                 $loi = 'Vui lòng nhập lời nhắn đề xuất trao đổi / nhận đồ.';
             } elseif (mb_strlen($noiDung) > 500) {
                 $loi = 'Lời nhắn tối đa 500 ký tự.';
             } else {
-                $maYC = $exchangeModel->taoYeuCau($maTin, $maND, $noiDung);
+                $noiDungLuu = $noiDung;
+                if (($tin['hinhThuc'] ?? '') === 'ban') {
+                    $nhanPTTT = $phuongThucTT === 'chuyen_khoan' ? 'Chuyển khoản ngân hàng' : 'Tiền mặt khi gặp trực tiếp';
+                    $prefix = '[Thanh toán dự kiến: ' . $nhanPTTT . '] ';
+                    if (mb_strlen($prefix . $noiDungLuu) <= 500) {
+                        $noiDungLuu = $prefix . $noiDungLuu;
+                    }
+                }
+
+                $maYC = $exchangeModel->taoYeuCau($maTin, $maND, $noiDungLuu);
                 Logger::log('gui_yeu_cau_trao_doi', 'Gửi yêu cầu #' . $maYC . ' cho tin #' . $maTin);
-                $_SESSION['flash_success'] = 'Đã gửi yêu cầu trao đổi! Vui lòng chờ chủ tin phản hồi.';
+                $_SESSION['flash_success'] = 'Đã gửi yêu cầu! Vui lòng chờ chủ tin phản hồi.';
                 $this->redirect('/exchange?tab=gui');
             }
         }
@@ -88,6 +122,7 @@ class ExchangeController extends Controller
             'tin' => $tin,
             'danhSachAnh' => $danhSachAnh,
             'noiDung' => $noiDung,
+            'phuongThucTT' => $phuongThucTT,
             'loi' => $loi,
         ]);
     }
@@ -138,6 +173,7 @@ class ExchangeController extends Controller
 
         $maYC = ctype_digit($id) ? (int)$id : 0;
         $lyDo = mb_substr(trim((string)($_POST['ly_do'] ?? '')), 0, 255);
+        $nguoiMuaKhongDen = !empty($_POST['no_show']);
         $nguoiDung = current_user();
         $maND = (int)$nguoiDung['maND'];
 
@@ -150,13 +186,27 @@ class ExchangeController extends Controller
         }
 
         if (!in_array($yc['trangThai'], ['cho_phan_hoi', 'chap_nhan'], true)) {
-            $_SESSION['flash_error'] = 'Không thể từ chối yêu cầu ở trạng thái hiện tại.';
+            $_SESSION['flash_error'] = 'Không thể hủy/từ chối yêu cầu ở trạng thái hiện tại.';
+            $this->redirect('/exchange?tab=nhan');
+        }
+
+        if ($yc['trangThai'] === 'chap_nhan' && $nguoiMuaKhongDen) {
+            $ok = $exchangeModel->huyGiaoDichKhongDen($maYC, (int)$yc['maTin'], $lyDo);
+            if ($ok) {
+                Logger::log(
+                    'huy_giao_dich_khong_den',
+                    'Hủy kèo #' . $maYC . ' trên tin #' . (int)$yc['maTin'] . ' do người mua không đến'
+                );
+                $_SESSION['flash_success'] = 'Đã hủy kèo do người mua không đến. Tin đăng vẫn mở để bạn tiếp tục giao dịch.';
+            } else {
+                $_SESSION['flash_error'] = 'Không thể hủy kèo ở trạng thái hiện tại.';
+            }
             $this->redirect('/exchange?tab=nhan');
         }
 
         $exchangeModel->tuChoiYeuCau($maYC, $lyDo);
         Logger::log('tu_choi_trao_doi', 'Từ chối yêu cầu #' . $maYC);
-        $_SESSION['flash_success'] = 'Đã từ chối yêu cầu trao đổi.';
+        $_SESSION['flash_success'] = 'Đã cập nhật yêu cầu trao đổi.';
         $this->redirect('/exchange?tab=nhan');
     }
 
@@ -191,7 +241,7 @@ class ExchangeController extends Controller
         $this->redirect('/exchange?tab=gui');
     }
 
-    public function complete(string $id = ''): void
+   public function complete(string $id = ''): void
     {
         $this->requirePermission('giao_dich.xac_nhan');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -219,9 +269,25 @@ class ExchangeController extends Controller
             $this->redirect('/exchange?tab=nhan');
         }
 
+        if (($yc['hinhThuc'] ?? '') === 'ban') {
+            $paymentModel = new PaymentModel();
+            $ok = $paymentModel->xacNhanTienMatHoanTat($yc);
+            if (!$ok) {
+                $_SESSION['flash_error'] = 'Không thể xác nhận hoàn tất giao dịch tiền mặt.';
+                $this->redirect('/exchange?tab=nhan');
+            }
+            Logger::log(
+                'xac_nhan_thanh_toan_tien_mat',
+                'Xác nhận đã nhận tiền mặt & hoàn tất tin #' . (int)$yc['maTin'] . ' (yêu cầu #' . $maYC . ', số tiền ' . (float)$yc['gia'] . ')'
+            );
+            $_SESSION['flash_success'] = 'Đã xác nhận nhận tiền mặt! Giao dịch hoàn tất và tin đăng đã tự động rời khỏi trang chính.';
+            $this->redirect('/exchange?tab=nhan');
+        }
+
         $exchangeModel->hoanTatGiaoDich($yc, $phuongThucTT);
         Logger::log('hoan_tat_giao_dich', 'Hoàn tất giao dịch cho tin #' . $yc['maTin'] . ' (yêu cầu #' . $maYC . ')');
         $_SESSION['flash_success'] = 'Chúc mừng! Giao dịch đã hoàn tất và tin đăng đã được đánh dấu Đã trao đổi.';
         $this->redirect('/exchange?tab=nhan');
     }
+    
 }

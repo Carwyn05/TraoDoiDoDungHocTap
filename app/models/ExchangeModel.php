@@ -81,24 +81,41 @@ class ExchangeModel extends Model
         );
     }
 
-    public function chapNhanYeuCau(int $maYC, int $maTin): void
+    public function chapNhanYeuCau(int $maYC, int $maTin): bool
     {
-        $this->execute(
-            "UPDATE YeuCauTraoDoi
-             SET trangThai = 'chap_nhan', ngayPhanHoi = NOW()
-             WHERE maYC = ? AND trangThai = 'cho_phan_hoi'",
-            [$maYC]
-        );
+        $pdo = $this->db;
+        $pdo->beginTransaction();
+        try {
+            $ok = $this->execute(
+                "UPDATE YeuCauTraoDoi
+                 SET trangThai = 'chap_nhan', ngayPhanHoi = NOW()
+                 WHERE maYC = ? AND trangThai = 'cho_phan_hoi'",
+                [$maYC]
+            );
 
-        // Tự động từ chối các yêu cầu đang chờ khác của cùng tin này để tránh trùng giao dịch
-        $this->execute(
-            "UPDATE YeuCauTraoDoi
-             SET trangThai = 'tu_choi',
-                 lyDoPhanHoi = 'Chủ tin đã chấp nhận một đề nghị trao đổi khác.',
-                 ngayPhanHoi = NOW()
-             WHERE maTin = ? AND maYC <> ? AND trangThai = 'cho_phan_hoi'",
-            [$maTin, $maYC]
-        );
+            if (!$ok) {
+                $pdo->rollBack();
+                return false;
+            }
+
+            // Tự động từ chối các yêu cầu đang chờ khác của cùng tin này để tránh trùng giao dịch
+            $this->execute(
+                "UPDATE YeuCauTraoDoi
+                 SET trangThai = 'tu_choi',
+                     lyDoPhanHoi = 'Chủ tin đã chấp nhận một đề nghị trao đổi khác.',
+                     ngayPhanHoi = NOW()
+                 WHERE maTin = ? AND maYC <> ? AND trangThai = 'cho_phan_hoi'",
+                [$maTin, $maYC]
+            );
+
+            $pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function tuChoiYeuCau(int $maYC, ?string $lyDo): bool
@@ -121,34 +138,55 @@ class ExchangeModel extends Model
         );
     }
 
-    public function hoanTatGiaoDich(array $yc, string $phuongThucTT): void
+    public function hoanTatGiaoDich(array $yc, string $phuongThucTT): bool
     {
         $maYC = (int)$yc['maYC'];
         $maTin = (int)$yc['maTin'];
         $maNguoiMua = (int)$yc['maNguoiGui'];
         $maNguoiBan = (int)$yc['maChuTin'];
-        $soTien = $yc['hinhThuc'] === 'ban' ? (float)$yc['gia'] : 0;
+        $hinhThuc = (string)($yc['hinhThuc'] ?? 'trao_doi');
+        $soTien = $hinhThuc === 'ban' ? max(0, (float)($yc['gia'] ?? 0)) : 0;
 
-        $this->execute(
-            "UPDATE YeuCauTraoDoi
-             SET trangThai = 'hoan_tat', ngayHoanTat = NOW()
-             WHERE maYC = ? AND trangThai = 'chap_nhan'",
-            [$maYC]
-        );
+        $pdo = $this->db;
+        $pdo->beginTransaction();
+        try {
+            $capNhatYC = $this->execute(
+                "UPDATE YeuCauTraoDoi
+                 SET trangThai = 'hoan_tat', ngayHoanTat = NOW()
+                 WHERE maYC = ? AND trangThai = 'chap_nhan'",
+                [$maYC]
+            );
 
-        $this->execute(
-            "UPDATE TinDang
-             SET trangThai = 'da_trao_doi'
-             WHERE maTin = ?",
-            [$maTin]
-        );
+            if (!$capNhatYC) {
+                $pdo->rollBack();
+                return false;
+            }
 
-        $this->execute(
-            "INSERT INTO GiaoDich (maTin, maNguoiMua, maNguoiBan, soTien, phuongThucTT, trangThai, maYC)
-             VALUES (?, ?, ?, ?, ?, 'da_thanh_toan', ?)",
-            [$maTin, $maNguoiMua, $maNguoiBan, $soTien, $phuongThucTT, $maYC]
-        );
+            $this->execute(
+                "UPDATE TinDang
+                 SET trangThai = 'da_trao_doi'
+                 WHERE maTin = ?",
+                [$maTin]
+            );
+
+            if ($hinhThuc === 'ban') {
+                $this->execute(
+                    "INSERT INTO GiaoDich (maTin, maNguoiMua, maNguoiBan, soTien, phuongThucTT, trangThai, maYC)
+                     VALUES (?, ?, ?, ?, ?, 'da_thanh_toan', ?)",
+                    [$maTin, $maNguoiMua, $maNguoiBan, $soTien, $phuongThucTT, $maYC]
+                );
+            }
+
+            $pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
+
     public function demBadgeYeuCau(int $maND, bool $coQuyenNhan = true, bool $coQuyenGui = true): array
     {
         if ($maND <= 0 || (!$coQuyenNhan && !$coQuyenGui)) {
@@ -189,5 +227,51 @@ class ExchangeModel extends Model
             'nhanChoXuLy' => $nhanChoXuLy,
             'guiChapNhan' => $guiChapNhan,
         ];
+    }
+    public function huyGiaoDichKhongDen(int $maYC, int $maTin, ?string $lyDo): bool
+    {
+        $lyDoChuan = ($lyDo !== null && trim($lyDo) !== '')
+            ? mb_substr(trim($lyDo), 0, 255)
+            : 'Người mua không đến điểm hẹn / không hoàn tất giao dịch.';
+
+        $pdo = $this->db;
+        $pdo->beginTransaction();
+        try {
+            $ok = $this->execute(
+                "UPDATE YeuCauTraoDoi
+                 SET trangThai = 'da_huy',
+                     lyDoPhanHoi = ?,
+                     ngayPhanHoi = NOW()
+                 WHERE maYC = ? AND trangThai IN ('cho_phan_hoi', 'chap_nhan')",
+                [$lyDoChuan, $maYC]
+            );
+
+            if (!$ok) {
+                $pdo->rollBack();
+                return false;
+            }
+
+            
+            $this->execute(
+                "DELETE FROM GiaoDich
+                 WHERE maYC = ? AND trangThai = 'cho_xac_nhan'",
+                [$maYC]
+            );
+
+            $this->execute(
+                "UPDATE TinDang
+                 SET trangThai = 'da_duyet'
+                 WHERE maTin = ? AND trangThai <> 'da_trao_doi'",
+                [$maTin]
+            );
+
+            $pdo->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 }
