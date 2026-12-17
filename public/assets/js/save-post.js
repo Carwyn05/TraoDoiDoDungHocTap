@@ -73,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         } catch (err) {
-            console.error('Lỗi lưu tin:', err);
         } finally {
             delete btn.dataset.loading;
         }

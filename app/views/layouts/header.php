@@ -2,6 +2,8 @@
 $user = current_user();
 $currentPath = rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
 $homePath = rtrim((string)parse_url(base_url(), PHP_URL_PATH), '/');
+$isHomePage = ($currentPath === '' || $currentPath === $homePath);
+$rulesHref = $isHomePage ? '#rules' : base_url('#rules');
 $tenWeb = Controller::getConfig('ten_website', 'Trao đổi đồ dùng học tập');
 $tenNguoiDung = $user ? trim((string)($user['tenHienThi'] ?? '')) : '';
 if ($user && $tenNguoiDung === '') {
@@ -45,13 +47,19 @@ $ycGuiXanh = (int)($soYcGuiChapNhan ?? 0);
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-    <nav class="navbar navbar-expand-lg navbar-glass sticky-top py-3">
+    <div class="ued-topbar py-1 d-none d-md-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span>EduLoop – Every Item Deserves Another Chance.</span>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-glass sticky-top py-2">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="<?= base_url() ?>">
-                <span class="brand-badge">UED</span>
+                 <span><i class="bi bi-mortarboard me-1" style="color: var(--ued-yellow);"></i></a>
                 <div class="d-flex flex-column">
-                    <span class="fw-bold fs-6 lh-1" style="color: var(--ued-blue);">TRƯỜNG ĐẠI HỌC SƯ PHẠM</span>
-                    <span class="fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.5px; color: var(--ued-blue-dark);"><?= e(mb_strtoupper($tenWeb, 'UTF-8')) ?></span>
+                    <span class="fw-bold fs-6 lh-1" style="color: var(--ued-blue);">EduLoop</span>
+                    <span class="fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.4px; color: var(--ued-blue-dark);"><?= e(mb_strtoupper($tenWeb, 'UTF-8')) ?></span>
                 </div>
             </a>
 
@@ -60,8 +68,25 @@ $ycGuiXanh = (int)($soYcGuiChapNhan ?? 0);
             </button>
 
             <div class="collapse navbar-collapse" id="mainNav">
-                <div class="ms-auto d-flex align-items-center gap-2">
+                <ul class="navbar-nav ms-lg-auto me-lg-3 gap-lg-2 my-2 my-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued <?= $isHomePage ? 'active' : '' ?>" href="<?= base_url() ?>">Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued" href="<?= base_url('home/search') ?>">Danh sách tin</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-ued" href="<?= e($rulesHref) ?>">Quy định</a>
+                    </li>
+                </ul>
+
+                <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                     <?php if ($user): ?>
+                        <a href="<?= base_url('post/saved') ?>" class="btn btn-ued-outline btn-sm d-flex align-items-center gap-1 px-3 py-2">
+                            <i class="bi bi-bookmark-heart text-danger"></i>
+                            <span>Tin đã lưu</span>
+                        </a>
+
                         <a href="<?= base_url('exchange') ?>" class="btn btn-ued-outline btn-sm d-flex align-items-center gap-1 px-3 py-2">
                             <i class="bi bi-arrow-left-right"></i>
                             <span>Yêu cầu trao đổi</span>
@@ -124,8 +149,11 @@ $ycGuiXanh = (int)($soYcGuiChapNhan ?? 0);
                             </ul>
                         </div>
                     <?php else: ?>
-                        <a href="<?= base_url('auth/login') ?>" class="btn btn-ued-outline">Đăng nhập</a>
-                        <a href="<?= base_url('post/create') ?>" class="btn btn-ued-blue">Đăng tin</a>
+                        <a href="<?= base_url('post/saved') ?>" class="btn btn-ued-outline btn-sm">
+                            <i class="bi bi-bookmark-heart me-1 text-danger"></i>Tin đã lưu
+                        </a>
+                        <a href="<?= base_url('auth/login') ?>" class="btn btn-ued-outline btn-sm">Đăng nhập</a>
+                        <a href="<?= base_url('post/create') ?>" class="btn btn-ued-blue btn-sm">Đăng tin</a>
                     <?php endif; ?>
                 </div>
             </div>
